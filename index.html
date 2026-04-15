@@ -653,119 +653,67 @@ const STATE_FIELDS = [
 const CALL_GRAPHS = {
   block: {
     root: 'process_block',
-    nodes: {
-      'process_block': { x: 400, y: 30, level: 'root' },
-      'process_block_header': { x: 60, y: 120, level: 'l1' },
-      'process_withdrawals': { x: 200, y: 120, level: 'l1' },
-      'process_execution_payload_bid': { x: 400, y: 120, level: 'l1' },
-      'process_randao': { x: 600, y: 120, level: 'l1' },
-      'process_eth1_data': { x: 730, y: 120, level: 'l1' },
-      'process_operations': { x: 250, y: 230, level: 'l1' },
-      'process_sync_aggregate': { x: 830, y: 120, level: 'l1' },
-      'is_parent_block_full': { x: 80, y: 220, level: 'l2' },
-      'get_expected_withdrawals': { x: 80, y: 290, level: 'l2' },
-      'apply_withdrawals': { x: 80, y: 360, level: 'l3' },
-      'is_active_builder': { x: 380, y: 220, level: 'l2' },
-      'can_builder_cover_bid': { x: 530, y: 220, level: 'l2' },
-      'process_attestation': { x: 230, y: 330, level: 'l2' },
-      'process_payload_attestation': { x: 420, y: 330, level: 'l2' },
-      'process_deposit_request': { x: 600, y: 330, level: 'l2' },
-      'process_voluntary_exit': { x: 770, y: 330, level: 'l2' },
-      'get_builder_withdrawals': { x: 30, y: 430, level: 'l3' },
-      'get_builders_sweep_withdrawals': { x: 200, y: 430, level: 'l3' },
-      'is_attestation_same_slot': { x: 230, y: 420, level: 'l3' },
-      'get_indexed_payload_attestation': { x: 420, y: 420, level: 'l3' },
-    },
-    edges: [
-      ['process_block','process_block_header'],
-      ['process_block','process_withdrawals'],
-      ['process_block','process_execution_payload_bid'],
-      ['process_block','process_randao'],
-      ['process_block','process_eth1_data'],
-      ['process_block','process_operations'],
-      ['process_block','process_sync_aggregate'],
-      ['process_withdrawals','is_parent_block_full'],
-      ['process_withdrawals','get_expected_withdrawals'],
-      ['process_withdrawals','apply_withdrawals'],
-      ['process_execution_payload_bid','is_active_builder'],
-      ['process_execution_payload_bid','can_builder_cover_bid'],
-      ['process_operations','process_attestation'],
-      ['process_operations','process_payload_attestation'],
-      ['process_operations','process_deposit_request'],
-      ['process_operations','process_voluntary_exit'],
-      ['get_expected_withdrawals','get_builder_withdrawals'],
-      ['get_expected_withdrawals','get_builders_sweep_withdrawals'],
-      ['process_attestation','is_attestation_same_slot'],
-      ['process_payload_attestation','get_indexed_payload_attestation'],
-    ]
+    tree: {
+      'process_block': [
+        'process_block_header',
+        { 'process_withdrawals': [
+          'is_parent_block_full',
+          { 'get_expected_withdrawals': ['get_builder_withdrawals','get_builders_sweep_withdrawals'] },
+          'apply_withdrawals',
+        ]},
+        { 'process_execution_payload_bid': ['is_active_builder','can_builder_cover_bid'] },
+        'process_randao',
+        'process_eth1_data',
+        { 'process_operations': [
+          { 'process_attestation': ['is_attestation_same_slot'] },
+          { 'process_payload_attestation': ['get_indexed_payload_attestation'] },
+          'process_deposit_request',
+          'process_voluntary_exit',
+        ]},
+        'process_sync_aggregate',
+      ]
+    }
   },
   epoch: {
     root: 'process_epoch',
-    nodes: {
-      'process_epoch': { x: 400, y: 30, level: 'root' },
-      'process_justification_and_finalization': { x: 60, y: 130, level: 'l1' },
-      'process_rewards_and_penalties': { x: 260, y: 130, level: 'l1' },
-      'process_registry_updates': { x: 430, y: 130, level: 'l1' },
-      'process_slashings': { x: 590, y: 130, level: 'l1' },
-      'process_effective_balance_updates': { x: 760, y: 130, level: 'l1' },
-      'process_builder_pending_payments': { x: 200, y: 250, level: 'l2' },
-      'process_ptc_window': { x: 500, y: 250, level: 'l2' },
-      'compute_ptc': { x: 500, y: 350, level: 'l3' },
-      'compute_balance_weighted_selection': { x: 500, y: 440, level: 'l3' },
-    },
-    edges: [
-      ['process_epoch','process_justification_and_finalization'],
-      ['process_epoch','process_rewards_and_penalties'],
-      ['process_epoch','process_registry_updates'],
-      ['process_epoch','process_slashings'],
-      ['process_epoch','process_effective_balance_updates'],
-      ['process_epoch','process_builder_pending_payments'],
-      ['process_epoch','process_ptc_window'],
-      ['process_ptc_window','compute_ptc'],
-      ['compute_ptc','compute_balance_weighted_selection'],
-    ]
+    tree: {
+      'process_epoch': [
+        'process_justification_and_finalization',
+        'process_rewards_and_penalties',
+        'process_registry_updates',
+        'process_slashings',
+        'process_effective_balance_updates',
+        'process_builder_pending_payments',
+        { 'process_ptc_window': [
+          { 'compute_ptc': ['compute_balance_weighted_selection'] }
+        ]},
+      ]
+    }
   },
   withdrawals: {
     root: 'process_withdrawals',
-    nodes: {
-      'process_withdrawals': { x: 350, y: 30, level: 'root' },
-      'is_parent_block_full': { x: 120, y: 130, level: 'l1' },
-      'get_expected_withdrawals': { x: 350, y: 130, level: 'l1' },
-      'apply_withdrawals': { x: 580, y: 130, level: 'l1' },
-      'get_builder_withdrawals': { x: 150, y: 250, level: 'l2' },
-      'get_builders_sweep_withdrawals': { x: 400, y: 250, level: 'l2' },
-      'is_builder_index': { x: 580, y: 250, level: 'l2' },
-    },
-    edges: [
-      ['process_withdrawals','is_parent_block_full'],
-      ['process_withdrawals','get_expected_withdrawals'],
-      ['process_withdrawals','apply_withdrawals'],
-      ['get_expected_withdrawals','get_builder_withdrawals'],
-      ['get_expected_withdrawals','get_builders_sweep_withdrawals'],
-      ['apply_withdrawals','is_builder_index'],
-    ]
+    tree: {
+      'process_withdrawals': [
+        'is_parent_block_full',
+        { 'get_expected_withdrawals': ['get_builder_withdrawals','get_builders_sweep_withdrawals'] },
+        { 'apply_withdrawals': ['is_builder_index'] },
+      ]
+    }
   },
   fork: {
     root: 'upgrade_to_gloas',
-    nodes: {
-      'upgrade_to_gloas': { x: 350, y: 30, level: 'root' },
-      'initialize_ptc_window': { x: 200, y: 150, level: 'l1' },
-      'onboard_builders_from_pending_deposits': { x: 500, y: 150, level: 'l1' },
-      'compute_ptc': { x: 200, y: 270, level: 'l2' },
-      'apply_deposit_for_builder': { x: 500, y: 270, level: 'l2' },
-      'compute_balance_weighted_selection': { x: 100, y: 380, level: 'l3' },
-      'add_builder_to_registry': { x: 500, y: 380, level: 'l3' },
-      'get_index_for_new_builder': { x: 500, y: 470, level: 'l3' },
-    },
-    edges: [
-      ['upgrade_to_gloas','initialize_ptc_window'],
-      ['upgrade_to_gloas','onboard_builders_from_pending_deposits'],
-      ['initialize_ptc_window','compute_ptc'],
-      ['onboard_builders_from_pending_deposits','apply_deposit_for_builder'],
-      ['compute_ptc','compute_balance_weighted_selection'],
-      ['apply_deposit_for_builder','add_builder_to_registry'],
-      ['add_builder_to_registry','get_index_for_new_builder'],
-    ]
+    tree: {
+      'upgrade_to_gloas': [
+        { 'initialize_ptc_window': [
+          { 'compute_ptc': ['compute_balance_weighted_selection'] }
+        ]},
+        { 'onboard_builders_from_pending_deposits': [
+          { 'apply_deposit_for_builder': [
+            { 'add_builder_to_registry': ['get_index_for_new_builder'] }
+          ]}
+        ]},
+      ]
+    }
   }
 };
 
@@ -848,40 +796,107 @@ function showSlotDetail(idx) {
   `;
 }
 
-// Call graph
+// Call graph - auto-layout from tree structure
 function renderCallGraph(graphKey) {
   const graph = CALL_GRAPHS[graphKey];
   const container = document.getElementById('call-graph-container');
   const svg = document.getElementById('cg-svg');
 
-  // Nodes
-  let nodesHtml = '';
-  for (const [name, pos] of Object.entries(graph.nodes)) {
-    const fn = FUNCTIONS.find(f => f.name === name);
-    const typeClass = fn ? fn.type : 'core';
-    nodesHtml += `<div class="cg-node ${pos.level}" style="left:${pos.x}px; top:${pos.y}px;" onclick="showFnModal('${name}')" data-node="${name}">${name}</div>`;
-  }
-  container.innerHTML = nodesHtml;
+  // Parse tree into flat nodes with levels and parent edges
+  const levels = []; // levels[depth] = [name, ...]
+  const edges = [];
+  const levelMap = {}; // name -> depth
 
-  // Lines - draw after nodes are rendered
-  requestAnimationFrame(() => {
-    const containerRect = container.getBoundingClientRect();
-    let linesHtml = '';
-    for (const [from, to] of graph.edges) {
-      const fromEl = container.querySelector(`[data-node="${from}"]`);
-      const toEl = container.querySelector(`[data-node="${to}"]`);
-      if (!fromEl || !toEl) continue;
-      const fromRect = fromEl.getBoundingClientRect();
-      const toRect = toEl.getBoundingClientRect();
-      const x1 = fromRect.left + fromRect.width/2 - containerRect.left;
-      const y1 = fromRect.top + fromRect.height - containerRect.top;
-      const x2 = toRect.left + toRect.width/2 - containerRect.left;
-      const y2 = toRect.top - containerRect.top;
-      linesHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+  function walkTree(obj, depth) {
+    if (typeof obj === 'string') {
+      if (!levels[depth]) levels[depth] = [];
+      levels[depth].push(obj);
+      levelMap[obj] = depth;
+      return;
     }
-    svg.innerHTML = linesHtml;
-    svg.style.width = container.scrollWidth + 'px';
-    svg.style.height = container.scrollHeight + 'px';
+    for (const [parent, children] of Object.entries(obj)) {
+      if (!levels[depth]) levels[depth] = [];
+      levels[depth].push(parent);
+      levelMap[parent] = depth;
+      for (const child of children) {
+        const childName = typeof child === 'string' ? child : Object.keys(child)[0];
+        edges.push([parent, childName]);
+        walkTree(child, depth + 1);
+      }
+    }
+  }
+  walkTree(graph.tree, 0);
+
+  const levelClasses = ['root','l1','l2','l3','l3'];
+  const ROW_HEIGHT = 80;
+  const H_GAP = 20;
+  const TOP_PAD = 20;
+
+  // First pass: create invisible nodes to measure widths
+  container.innerHTML = levels.flat().map(name =>
+    `<div class="cg-node" style="visibility:hidden; position:absolute; top:0; left:0;" data-measure="${name}">${name}</div>`
+  ).join('');
+
+  requestAnimationFrame(() => {
+    // Measure each node width
+    const widths = {};
+    for (const name of levels.flat()) {
+      const el = container.querySelector(`[data-measure="${name}"]`);
+      widths[name] = el ? el.offsetWidth : 100;
+    }
+
+    // Compute positions per level
+    const positions = {}; // name -> {x, y}
+    let maxRowWidth = 0;
+    for (let d = 0; d < levels.length; d++) {
+      const row = levels[d];
+      const totalW = row.reduce((s, n) => s + widths[n], 0) + (row.length - 1) * H_GAP;
+      if (totalW > maxRowWidth) maxRowWidth = totalW;
+    }
+    const containerW = Math.max(maxRowWidth + 40, container.clientWidth);
+
+    for (let d = 0; d < levels.length; d++) {
+      const row = levels[d];
+      const totalW = row.reduce((s, n) => s + widths[n], 0) + (row.length - 1) * H_GAP;
+      let x = (containerW - totalW) / 2;
+      const y = TOP_PAD + d * ROW_HEIGHT;
+      for (const name of row) {
+        positions[name] = { x, y, w: widths[name] };
+        x += widths[name] + H_GAP;
+      }
+    }
+
+    const totalHeight = TOP_PAD + levels.length * ROW_HEIGHT + 20;
+
+    // Render real nodes
+    let nodesHtml = '';
+    for (const name of levels.flat()) {
+      const p = positions[name];
+      const depth = levelMap[name];
+      const cls = levelClasses[Math.min(depth, levelClasses.length - 1)];
+      nodesHtml += `<div class="cg-node ${cls}" style="left:${p.x}px; top:${p.y}px;" onclick="showFnModal('${name}')" data-node="${name}">${name}</div>`;
+    }
+    container.innerHTML = nodesHtml;
+    container.style.minHeight = totalHeight + 'px';
+
+    // Draw edges
+    requestAnimationFrame(() => {
+      let linesHtml = '';
+      const NODE_H = 32; // approximate node height
+      for (const [from, to] of edges) {
+        const pf = positions[from];
+        const pt = positions[to];
+        if (!pf || !pt) continue;
+        const x1 = pf.x + pf.w / 2;
+        const y1 = pf.y + NODE_H;
+        const x2 = pt.x + pt.w / 2;
+        const y2 = pt.y;
+        linesHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+      }
+      svg.innerHTML = linesHtml;
+      svg.style.width = containerW + 'px';
+      svg.style.height = totalHeight + 'px';
+    });
   });
 }
 
