@@ -179,8 +179,14 @@
   .slot-cell.current { box-shadow: 0 0 12px rgba(99,102,241,.6); border-color: var(--accent); }
 
   /* Tooltip */
-  .tooltip { position: fixed; background: var(--bg2); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 12px; z-index: 300; pointer-events: none; max-width: 300px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: none; }
+  .tooltip { position: fixed; background: var(--bg2); border: 1px solid var(--accent); border-radius: 8px; padding: 12px 16px; font-size: 12px; z-index: 300; pointer-events: none; max-width: 360px; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: none; line-height: 1.5; }
   .tooltip.show { display: block; }
+  .tooltip .tt-title { font-family: 'SF Mono','Fira Code',monospace; font-weight: 700; font-size: 13px; margin-bottom: 4px; color: var(--accent2); }
+  .tooltip .tt-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+  .tooltip .tt-badge.new { background: rgba(34,197,94,.2); color: var(--green); }
+  .tooltip .tt-badge.modified { background: rgba(234,179,8,.2); color: var(--yellow); }
+  .tooltip .tt-badge.core { background: rgba(99,102,241,.2); color: var(--accent2); }
+  .tooltip .tt-desc { color: var(--text2); }
 </style>
 </head>
 <body>
@@ -1141,6 +1147,134 @@ renderCallGraph('block');
 renderFunctions();
 renderStateFields();
 initEpoch();
+
+// ===================== HOVER TOOLTIPS =====================
+const tooltip = document.getElementById('tooltip');
+let hoverTimeout = null;
+
+function positionTooltip(e) {
+  const pad = 12;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  // Prevent overflow right
+  if (x + 360 > window.innerWidth) x = e.clientX - 360 - pad;
+  // Prevent overflow bottom
+  if (y + 200 > window.innerHeight) y = e.clientY - 200 - pad;
+  if (y < 0) y = pad;
+  tooltip.style.left = x + 'px';
+  tooltip.style.top = y + 'px';
+}
+
+function showTooltip(html, e) {
+  tooltip.innerHTML = html;
+  positionTooltip(e);
+  tooltip.classList.add('show');
+}
+
+function hideTooltip() {
+  tooltip.classList.remove('show');
+}
+
+function fnTooltipHtml(name) {
+  const fn = FUNCTIONS.find(f => f.name === name);
+  if (!fn) return '';
+  return `<div class="tt-badge ${fn.type}">${fn.type}</div>
+    <div class="tt-title">${fn.name}</div>
+    <div class="tt-desc">${fn.desc}</div>`;
+}
+
+// Delegate hover on the entire document for all interactive elements
+document.addEventListener('mouseover', (e) => {
+  clearTimeout(hoverTimeout);
+
+  // fn-tag (function badges everywhere)
+  const fnTag = e.target.closest('.fn-tag');
+  if (fnTag) {
+    const name = fnTag.textContent.trim();
+    const html = fnTooltipHtml(name);
+    if (html) showTooltip(html, e);
+    return;
+  }
+
+  // fn-card (function grid cards)
+  const fnCard = e.target.closest('.fn-card');
+  if (fnCard) {
+    const name = fnCard.querySelector('.fn-name')?.textContent.trim();
+    if (name) {
+      const html = fnTooltipHtml(name);
+      if (html) showTooltip(html, e);
+    }
+    return;
+  }
+
+  // cg-node (call graph nodes)
+  const cgNode = e.target.closest('.cg-node');
+  if (cgNode) {
+    const name = cgNode.textContent.trim();
+    const html = fnTooltipHtml(name);
+    if (html) showTooltip(html, e);
+    return;
+  }
+
+  // tl-step (block lifecycle timeline steps)
+  const tlStep = e.target.closest('.tl-step');
+  if (tlStep) {
+    const idx = parseInt(tlStep.dataset.step);
+    const s = BLOCK_STEPS[idx];
+    if (s) {
+      showTooltip(`<div class="tt-title">${s.title}</div><div class="tt-desc">${s.desc}</div>`, e);
+    }
+    return;
+  }
+
+  // slot-row (slot timeline events)
+  const slotRow = e.target.closest('.slot-row');
+  if (slotRow) {
+    const idx = parseInt(slotRow.dataset.idx);
+    const ev = SLOT_EVENTS[idx];
+    if (ev) {
+      showTooltip(`<div class="tt-title">${ev.time} &mdash; ${ev.actor.toUpperCase()}</div><div class="tt-desc">${ev.detail}</div>`, e);
+    }
+    return;
+  }
+
+  // state-field (beacon state fields)
+  const stateField = e.target.closest('.state-field');
+  if (stateField) {
+    const idx = parseInt(stateField.dataset.idx);
+    const f = STATE_FIELDS[idx];
+    if (f) {
+      const badge = f.status === 'new' ? '<span class="tt-badge new">new</span>' :
+                    f.status === 'modified' ? '<span class="tt-badge modified">modified</span>' : '';
+      showTooltip(`${badge}<div class="tt-title">${f.name}</div><div class="tt-desc" style="font-family:monospace; margin-bottom:4px;">${f.type}</div><div class="tt-desc">${f.desc}</div>`, e);
+    }
+    return;
+  }
+
+  // slot-cell (epoch view slots)
+  const slotCell = e.target.closest('.slot-cell');
+  if (slotCell) {
+    const idx = parseInt(slotCell.dataset.slot);
+    const status = epochState[idx];
+    const label = status === 'full' ? 'Full payload' : status === 'pending' ? 'Pending' : 'Empty / Missed';
+    showTooltip(`<div class="tt-title">Slot ${idx}</div><div class="tt-desc">${label}</div>`, e);
+    return;
+  }
+
+  // Nothing matched — hide after short delay
+  hoverTimeout = setTimeout(hideTooltip, 100);
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (tooltip.classList.contains('show')) positionTooltip(e);
+});
+
+document.addEventListener('mouseout', (e) => {
+  // Hide when leaving an interactive element (with small delay to prevent flicker)
+  if (e.target.closest('.fn-tag, .fn-card, .cg-node, .tl-step, .slot-row, .state-field, .slot-cell')) {
+    hoverTimeout = setTimeout(hideTooltip, 100);
+  }
+});
 </script>
 </body>
 </html>
