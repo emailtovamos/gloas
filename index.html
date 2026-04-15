@@ -155,6 +155,91 @@
   @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   .detail-panel { animation: slideIn .3s ease; }
 
+  /* ===== BLOCK LIFECYCLE REDESIGN ===== */
+  .bl-section { margin-bottom: 12px; }
+  .bl-phase-header { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: all .2s; }
+  .bl-phase-header:hover { border-color: var(--accent); }
+  .bl-phase-num { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .bl-phase-title { font-weight: 700; font-size: 15px; }
+  .bl-phase-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .bl-chevron { margin-left: auto; color: var(--text2); font-size: 12px; transition: transform .2s; }
+  .bl-phase-body { display: none; padding: 16px 0 0; animation: slideIn .3s ease; }
+  .bl-phase-body.open { display: block; }
+
+  /* Block anatomy */
+  .bl-anatomy-grid { display: grid; gap: 12px; }
+  .bl-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--bg2); }
+  .bl-box-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+  .bl-box-title.small { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .bl-box-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bl-field { padding: 3px 10px; border-radius: 5px; font-size: 11px; font-family: monospace; background: var(--bg3); border: 1px solid var(--border); }
+  .bl-field.dim { opacity: .5; }
+  .bl-field.removed { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.3); color: var(--red); text-decoration: line-through; }
+  .bl-field.new-field { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.3); color: var(--green); cursor: pointer; }
+  .bl-field.new-field:hover { background: rgba(34,197,94,.2); }
+  .bl-field.mod-field { background: rgba(234,179,8,.1); border-color: rgba(234,179,8,.3); color: var(--yellow); cursor: pointer; }
+  .bl-field.mod-field:hover { background: rgba(234,179,8,.2); }
+  .bl-body-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .bl-inherited { border-color: var(--border); }
+  .bl-removed { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.03); }
+  .bl-new { border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.03); }
+  .bl-modified { border-color: rgba(234,179,8,.3); background: rgba(234,179,8,.03); }
+
+  /* Swimlane */
+  .swimlane { display: grid; grid-template-columns: 60px repeat(5, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg2); }
+  .swim-header { display: contents; }
+  .swim-label { padding: 10px 8px; font-size: 11px; font-weight: 700; text-align: center; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); }
+  .proposer-bg { background: rgba(99,102,241,.1); color: var(--accent2); border-bottom-color: var(--accent); }
+  .builder-bg { background: rgba(6,182,212,.1); color: var(--cyan); border-bottom-color: var(--cyan); }
+  .ptc-bg { background: rgba(236,72,153,.1); color: var(--pink); border-bottom-color: var(--pink); }
+  .attester-bg { background: rgba(234,179,8,.1); color: var(--yellow); border-bottom-color: var(--yellow); }
+  .node-bg { background: rgba(148,163,184,.1); color: var(--text2); border-bottom-color: var(--text2); }
+  .swim-time { padding: 10px 6px; font-size: 10px; font-weight: 700; color: var(--text2); font-family: monospace; display: flex; align-items: flex-start; padding-top: 14px; border-top: 1px solid var(--border); }
+  .swim-cell { padding: 8px 6px; border-top: 1px solid var(--border); min-height: 40px; }
+  .swim-event { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 11px; line-height: 1.5; color: var(--text2); background: var(--bg); }
+  .swim-event.highlight { background: rgba(99,102,241,.05); }
+  .proposer-border { border-color: rgba(99,102,241,.4); }
+  .builder-border { border-color: rgba(6,182,212,.4); }
+  .ptc-border { border-color: rgba(236,72,153,.4); }
+  .attester-border { border-color: rgba(234,179,8,.4); }
+  .node-border { border-color: rgba(148,163,184,.3); }
+  .swim-fn { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-family: monospace; font-weight: 600; cursor: pointer; margin: 2px 0; }
+  .swim-fn.core { background: rgba(99,102,241,.15); color: var(--accent2); }
+  .swim-fn.new { background: rgba(34,197,94,.15); color: var(--green); }
+  .swim-fn.modified { background: rgba(234,179,8,.15); color: var(--yellow); }
+  .swim-fn:hover { filter: brightness(1.3); }
+  .swim-note { font-size: 10px; color: var(--text2); font-style: italic; }
+  .swim-substeps { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .swim-substep { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; cursor: pointer; transition: background .15s; }
+  .swim-substep:hover { background: rgba(99,102,241,.1); }
+  .swim-num { width: 18px; height: 18px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: var(--text2); flex-shrink: 0; }
+
+  /* State transition steps */
+  .bl-steps-container { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .bl-step-card { display: flex; gap: 16px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg2); cursor: pointer; transition: all .2s; }
+  .bl-step-card:hover { border-color: var(--accent); background: rgba(99,102,241,.03); }
+  .bl-step-card.highlight-card { border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.03); }
+  .bl-step-card.active-step { border-color: var(--accent); box-shadow: 0 0 12px rgba(99,102,241,.2); }
+  .bl-step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+  .bl-step-content { flex: 1; }
+  .bl-step-name { font-family: monospace; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .bl-step-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .bl-step-desc code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  .bl-step-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-top: 8px; }
+  .bl-step-badge.new { background: rgba(34,197,94,.2); color: var(--green); }
+  .bl-step-badge.modified { background: rgba(234,179,8,.2); color: var(--yellow); }
+  .bl-step-badge.core { background: rgba(148,163,184,.2); color: var(--text2); }
+  .bl-step-arrow { text-align: center; color: var(--text2); font-size: 16px; padding: 2px 0; }
+
+  /* Payment flow */
+  .bl-payment-flow { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 8px 0; }
+  .bl-pay-step { min-width: 180px; flex: 1; text-align: center; }
+  .bl-pay-icon { width: 36px; height: 36px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; margin: 0 auto 10px; }
+  .bl-pay-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+  .bl-pay-desc { font-size: 11px; color: var(--text2); line-height: 1.5; padding: 0 8px; text-align: left; }
+  .bl-pay-desc code { background: var(--bg3); padding: 1px 4px; border-radius: 3px; font-size: 10px; }
+  .bl-pay-arrow { color: var(--text2); font-size: 20px; padding-top: 8px; flex-shrink: 0; }
+
   /* Call graph */
   .call-graph { position: relative; padding: 20px; }
   .cg-node { position: absolute; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-family: monospace; font-weight: 600; cursor: pointer; transition: all .2s; border: 2px solid; z-index: 2; white-space: nowrap; }
@@ -288,51 +373,330 @@
 
   <!-- BLOCK LIFECYCLE -->
   <div class="view" id="view-block-lifecycle">
-    <h2>Block Lifecycle</h2>
-    <p class="desc">Follow a beacon block from proposal through state transition. Click each stage to see which functions execute and how data flows.</p>
+    <h2>Life of a Block in Gloas</h2>
+    <p class="desc">The key innovation: proposers no longer include full execution payloads. They include a <strong>bid</strong> from a builder. The builder delivers the payload separately. The PTC attests to whether it arrived on time. This is ePBS.</p>
 
-    <div class="legend">
-      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Core</div>
+    <div class="legend" style="margin-bottom:24px;">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Proposer</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cyan);"></div> Builder</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--pink);"></div> PTC (512 validators)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);"></div> Attesters</div>
       <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div> New in Gloas</div>
-      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);"></div> Modified in Gloas</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--orange);"></div> Modified</div>
     </div>
 
-    <div class="timeline" id="block-timeline">
-      <div class="tl-step active" data-step="0">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Block Header</div>
+    <!-- ===== PHASE 0: WHAT CHANGED ===== -->
+    <div class="bl-section">
+      <div class="bl-phase-header" onclick="togglePhase('bl-anatomy')">
+        <span class="bl-phase-num">0</span>
+        <div>
+          <div class="bl-phase-title">What's Inside a Gloas BeaconBlock?</div>
+          <div class="bl-phase-sub">Block anatomy &mdash; what changed from Fulu</div>
+        </div>
+        <span class="bl-chevron" id="chev-bl-anatomy">&#9660;</span>
       </div>
-      <div class="tl-step" data-step="1">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Withdrawals</div>
-      </div>
-      <div class="tl-step" data-step="2">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Payload Bid</div>
-      </div>
-      <div class="tl-step" data-step="3">
-        <div class="tl-dot"></div>
-        <div class="tl-label">RANDAO</div>
-      </div>
-      <div class="tl-step" data-step="4">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Eth1 Data</div>
-      </div>
-      <div class="tl-step" data-step="5">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Operations</div>
-      </div>
-      <div class="tl-step" data-step="6">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Sync Aggregate</div>
-      </div>
-      <div class="tl-step" data-step="7">
-        <div class="tl-dot"></div>
-        <div class="tl-label">Epoch Processing</div>
+      <div class="bl-phase-body open" id="bl-anatomy">
+        <div class="bl-anatomy-grid">
+          <!-- Block Header -->
+          <div class="bl-box" style="grid-column:1/-1; border-color:var(--accent);">
+            <div class="bl-box-title" style="color:var(--accent2);">BeaconBlock</div>
+            <div class="bl-box-fields">
+              <span class="bl-field">slot</span>
+              <span class="bl-field">proposer_index</span>
+              <span class="bl-field">parent_root</span>
+              <span class="bl-field">state_root</span>
+            </div>
+          </div>
+          <!-- Block Body -->
+          <div class="bl-box" style="grid-column:1/-1; border-color:var(--border); padding-bottom:4px;">
+            <div class="bl-box-title">BeaconBlockBody</div>
+            <div class="bl-body-grid">
+              <div class="bl-box bl-inherited">
+                <div class="bl-box-title small">Inherited (unchanged)</div>
+                <div class="bl-box-fields">
+                  <span class="bl-field dim">randao_reveal</span>
+                  <span class="bl-field dim">eth1_data</span>
+                  <span class="bl-field dim">graffiti</span>
+                  <span class="bl-field dim">proposer_slashings</span>
+                  <span class="bl-field dim">attester_slashings</span>
+                  <span class="bl-field dim">deposits</span>
+                  <span class="bl-field dim">voluntary_exits</span>
+                  <span class="bl-field dim">sync_aggregate</span>
+                  <span class="bl-field dim">bls_to_execution_changes</span>
+                </div>
+              </div>
+              <div class="bl-box bl-removed">
+                <div class="bl-box-title small" style="color:var(--red);">REMOVED</div>
+                <div class="bl-box-fields">
+                  <span class="bl-field removed">execution_payload</span>
+                  <span class="bl-field removed">blob_kzg_commitments</span>
+                  <span class="bl-field removed">execution_requests</span>
+                </div>
+              </div>
+              <div class="bl-box bl-new">
+                <div class="bl-box-title small" style="color:var(--green);">NEW in Gloas</div>
+                <div class="bl-box-fields">
+                  <span class="bl-field new-field" onclick="showFnModal('process_execution_payload_bid')">signed_execution_payload_bid</span>
+                  <span class="bl-field new-field" onclick="showFnModal('process_payload_attestation')">payload_attestations</span>
+                </div>
+              </div>
+              <div class="bl-box bl-modified">
+                <div class="bl-box-title small" style="color:var(--yellow);">Modified behavior</div>
+                <div class="bl-box-fields">
+                  <span class="bl-field mod-field" onclick="showFnModal('process_attestation')">attestations</span>
+                </div>
+                <div style="font-size:11px; color:var(--text2); margin-top:4px; padding:0 4px;">Now signals payload availability &amp; tracks payment weight</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="detail-panel" id="block-detail"></div>
+    <!-- ===== PHASE 1: SWIMLANE ===== -->
+    <div class="bl-section">
+      <div class="bl-phase-header" onclick="togglePhase('bl-swimlane')">
+        <span class="bl-phase-num">1</span>
+        <div>
+          <div class="bl-phase-title">The Full Flow: Actors &amp; Data</div>
+          <div class="bl-phase-sub">Swimlane diagram &mdash; who does what and when</div>
+        </div>
+        <span class="bl-chevron" id="chev-bl-swimlane">&#9654;</span>
+      </div>
+      <div class="bl-phase-body" id="bl-swimlane">
+        <div class="swimlane">
+          <!-- Lane headers -->
+          <div class="swim-header" style="grid-row:1;">
+            <div class="swim-label proposer-bg">Proposer</div>
+            <div class="swim-label builder-bg">Builder</div>
+            <div class="swim-label ptc-bg">PTC</div>
+            <div class="swim-label attester-bg">Attesters</div>
+            <div class="swim-label node-bg">All Nodes</div>
+          </div>
+
+          <!-- Row 1: Pre-block -->
+          <div class="swim-time">Pre-slot</div>
+          <div class="swim-cell"><div class="swim-event proposer-border">Receives builder bids (off-protocol via MEV-boost or enshrined)</div></div>
+          <div class="swim-cell"><div class="swim-event builder-border">Constructs execution payload, signs bid<br><span class="swim-fn new" onclick="showFnModal('is_active_builder')">is_active_builder</span> <span class="swim-fn new" onclick="showFnModal('can_builder_cover_bid')">can_builder_cover_bid</span></div></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+
+          <!-- Row 2: Block proposal t=0s -->
+          <div class="swim-time">t=0s</div>
+          <div class="swim-cell"><div class="swim-event proposer-border highlight">Publishes <strong>SignedBeaconBlock</strong> containing signed_execution_payload_bid<br><span class="swim-fn core">process_block</span></div></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event node-border">Receives block via P2P gossip</div></div>
+
+          <!-- Row 3: State transition -->
+          <div class="swim-time">t=0-1s</div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell">
+            <div class="swim-event node-border">
+              <strong>state_transition()</strong> executes:
+              <div class="swim-substeps">
+                <div class="swim-substep" onclick="showBlockPhaseDetail('header')"><span class="swim-num">1</span> <span class="swim-fn core">process_block_header</span></div>
+                <div class="swim-substep" onclick="showBlockPhaseDetail('withdrawals')"><span class="swim-num">2</span> <span class="swim-fn modified">process_withdrawals</span> <span class="swim-note">skips if parent block empty</span></div>
+                <div class="swim-substep" onclick="showBlockPhaseDetail('bid')"><span class="swim-num">3</span> <span class="swim-fn new">process_execution_payload_bid</span> <span class="swim-note">THE key Gloas step</span></div>
+                <div class="swim-substep" onclick="showBlockPhaseDetail('randao')"><span class="swim-num">4</span> <span class="swim-fn core">process_randao</span></div>
+                <div class="swim-substep" onclick="showBlockPhaseDetail('eth1')"><span class="swim-num">5</span> <span class="swim-fn core">process_eth1_data</span></div>
+                <div class="swim-substep" onclick="showBlockPhaseDetail('operations')"><span class="swim-num">6</span> <span class="swim-fn modified">process_operations</span> <span class="swim-note">includes payload_attestations</span></div>
+                <div class="swim-substep" onclick="showBlockPhaseDetail('sync')"><span class="swim-num">7</span> <span class="swim-fn core">process_sync_aggregate</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 4: Payload delivery -->
+          <div class="swim-time">t=1-2s</div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event builder-border highlight">Publishes <strong>ExecutionPayloadEnvelope</strong> (the actual payload with transactions)<br><span class="swim-fn new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span></div></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event node-border">Validates payload vs bid (block_hash must match). Fork-choice: PENDING &rarr; FULL</div></div>
+
+          <!-- Row 5: Attestation -->
+          <div class="swim-time">t=4s</div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event attester-border">Committee attestations with payload availability signal<br><span class="swim-fn modified" onclick="showFnModal('process_attestation')">process_attestation</span> <span class="swim-fn new" onclick="showFnModal('is_attestation_same_slot')">is_attestation_same_slot</span></div></div>
+          <div class="swim-cell"></div>
+
+          <!-- Row 6: PTC -->
+          <div class="swim-time">t=9s</div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event ptc-border highlight">512 PTC members attest: was payload delivered on time?<br><span class="swim-fn new" onclick="showFnModal('compute_ptc')">compute_ptc</span> <span class="swim-fn new" onclick="showFnModal('get_ptc')">get_ptc</span></div></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event node-border"><span class="swim-fn new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span> updates fork-choice votes</div></div>
+
+          <!-- Row 7: Next slot -->
+          <div class="swim-time">t=12s</div>
+          <div class="swim-cell"><div class="swim-event proposer-border">Next proposer includes previous slot's payload_attestations in their block</div></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"></div>
+          <div class="swim-cell"><div class="swim-event node-border"><span class="swim-fn modified" onclick="showFnModal('process_slot')">process_slot</span> &mdash; caches roots, resets payload availability</div></div>
+
+          <!-- Row 8: Epoch boundary -->
+          <div class="swim-time" style="color:var(--orange);">Epoch end</div>
+          <div class="swim-cell" style="grid-column: 2/7;">
+            <div class="swim-event" style="border-color:var(--orange); background:rgba(249,115,22,.05);">
+              <strong>Epoch boundary processing</strong> &mdash; builder payments are finalized here<br>
+              <span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
+              <span class="swim-note">If PTC quorum (weight &ge; 60% active balance) &rarr; payment moves to builder_pending_withdrawals</span><br>
+              <span class="swim-fn new" onclick="showFnModal('process_ptc_window')">process_ptc_window</span>
+              <span class="swim-note">Shifts PTC assignments forward, computes new lookahead epoch</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PHASE 2: STATE TRANSITION DEEP DIVE ===== -->
+    <div class="bl-section">
+      <div class="bl-phase-header" onclick="togglePhase('bl-statetrans')">
+        <span class="bl-phase-num">2</span>
+        <div>
+          <div class="bl-phase-title">state_transition() Deep Dive</div>
+          <div class="bl-phase-sub">Click any step for full function details, call chains, and data flow</div>
+        </div>
+        <span class="bl-chevron" id="chev-bl-statetrans">&#9654;</span>
+      </div>
+      <div class="bl-phase-body" id="bl-statetrans">
+        <div class="bl-steps-container">
+          <div class="bl-step-card" data-phase="header" onclick="showBlockPhaseDetail('header')">
+            <div class="bl-step-num">1</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_block_header</div>
+              <div class="bl-step-desc">Validates slot, proposer, parent root. Gate check &mdash; rejects invalid blocks before doing real work.</div>
+              <div class="bl-step-badge core">unchanged</div>
+            </div>
+          </div>
+          <div class="bl-step-arrow">&darr;</div>
+
+          <div class="bl-step-card" data-phase="withdrawals" onclick="showBlockPhaseDetail('withdrawals')">
+            <div class="bl-step-num" style="background:var(--yellow);">2</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_withdrawals</div>
+              <div class="bl-step-desc"><strong>Guard:</strong> if <code>!is_parent_block_full(state)</code> &rarr; return early (no withdrawals if parent had no payload).<br>Then: builder pending &rarr; validator partial &rarr; builder sweep &rarr; validator sweep.</div>
+              <div class="bl-step-badge modified">modified</div>
+            </div>
+          </div>
+          <div class="bl-step-arrow">&darr;</div>
+
+          <div class="bl-step-card highlight-card" data-phase="bid" onclick="showBlockPhaseDetail('bid')">
+            <div class="bl-step-num" style="background:var(--green);">3</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_execution_payload_bid <span style="color:var(--green); font-size:11px;">CORE INNOVATION</span></div>
+              <div class="bl-step-desc">
+                Verifies: builder active &amp; finalized &rarr; balance covers bid &rarr; BLS signature valid &rarr; blob count &le; MAX &rarr; slot/parent_hash/prev_randao match.<br>
+                <strong>On success:</strong> records BuilderPendingPayment in state (amount, builder_index, proposer_index).
+              </div>
+              <div class="bl-step-badge new">new</div>
+            </div>
+          </div>
+          <div class="bl-step-arrow">&darr;</div>
+
+          <div class="bl-step-card" data-phase="randao" onclick="showBlockPhaseDetail('randao')">
+            <div class="bl-step-num">4</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_randao</div>
+              <div class="bl-step-desc">XOR proposer's epoch signature into randao_mixes. Feeds PTC selection and committee shuffling.</div>
+              <div class="bl-step-badge core">unchanged</div>
+            </div>
+          </div>
+          <div class="bl-step-arrow">&darr;</div>
+
+          <div class="bl-step-card" data-phase="eth1" onclick="showBlockPhaseDetail('eth1')">
+            <div class="bl-step-num">5</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_eth1_data</div>
+              <div class="bl-step-desc">Votes on Eth1 deposit root, count, and block hash.</div>
+              <div class="bl-step-badge core">unchanged</div>
+            </div>
+          </div>
+          <div class="bl-step-arrow">&darr;</div>
+
+          <div class="bl-step-card" data-phase="operations" onclick="showBlockPhaseDetail('operations')">
+            <div class="bl-step-num" style="background:var(--yellow);">6</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_operations</div>
+              <div class="bl-step-desc">
+                Processes in order: proposer slashings &rarr; attester slashings &rarr; <strong>attestations</strong> (modified: tracks payment weight) &rarr; deposits (modified: builder vs validator) &rarr; voluntary exits (modified: builder exits) &rarr; BLS changes &rarr; <strong>payload_attestations</strong> (new: PTC votes from prev slot).
+              </div>
+              <div class="bl-step-badge modified">modified</div>
+            </div>
+          </div>
+          <div class="bl-step-arrow">&darr;</div>
+
+          <div class="bl-step-card" data-phase="sync" onclick="showBlockPhaseDetail('sync')">
+            <div class="bl-step-num">7</div>
+            <div class="bl-step-content">
+              <div class="bl-step-name">process_sync_aggregate</div>
+              <div class="bl-step-desc">Verifies and rewards sync committee participation.</div>
+              <div class="bl-step-badge core">unchanged</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-panel" id="block-detail" style="margin-top:20px;">
+          <h3>Click any step above for details</h3>
+          <p style="color:var(--text2);">Each step shows the full function call chain, state reads/writes, and what's new in Gloas.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PHASE 3: PAYMENT RESOLUTION ===== -->
+    <div class="bl-section">
+      <div class="bl-phase-header" onclick="togglePhase('bl-payment')">
+        <span class="bl-phase-num">3</span>
+        <div>
+          <div class="bl-phase-title">Payment Resolution: How Builders Get Paid</div>
+          <div class="bl-phase-sub">The two-phase commit from bid to withdrawal</div>
+        </div>
+        <span class="bl-chevron" id="chev-bl-payment">&#9654;</span>
+      </div>
+      <div class="bl-phase-body" id="bl-payment">
+        <div class="bl-payment-flow">
+          <div class="bl-pay-step">
+            <div class="bl-pay-icon" style="background:rgba(99,102,241,.2); border-color:var(--accent);">1</div>
+            <div class="bl-pay-title">Bid Included</div>
+            <div class="bl-pay-desc">Proposer includes <code>signed_execution_payload_bid</code> in block. <span class="swim-fn new" onclick="showFnModal('process_execution_payload_bid')">process_execution_payload_bid</span> records a <code>BuilderPendingPayment</code> with amount, builder_index, weight=0.</div>
+          </div>
+          <div class="bl-pay-arrow">&rarr;</div>
+          <div class="bl-pay-step">
+            <div class="bl-pay-icon" style="background:rgba(6,182,212,.2); border-color:var(--cyan);">2</div>
+            <div class="bl-pay-title">Payload Delivered</div>
+            <div class="bl-pay-desc">Builder publishes ExecutionPayloadEnvelope. Nodes validate block_hash matches bid. Fork-choice status: PENDING &rarr; FULL.</div>
+          </div>
+          <div class="bl-pay-arrow">&rarr;</div>
+          <div class="bl-pay-step">
+            <div class="bl-pay-icon" style="background:rgba(234,179,8,.2); border-color:var(--yellow);">3</div>
+            <div class="bl-pay-title">Weight Accumulates</div>
+            <div class="bl-pay-desc">Same-slot attestations with payload flag add their effective_balance to payment weight. PTC attestations also count. <span class="swim-fn modified" onclick="showFnModal('process_attestation')">process_attestation</span></div>
+          </div>
+          <div class="bl-pay-arrow">&rarr;</div>
+          <div class="bl-pay-step">
+            <div class="bl-pay-icon" style="background:rgba(236,72,153,.2); border-color:var(--pink);">4</div>
+            <div class="bl-pay-title">Epoch: Quorum Check</div>
+            <div class="bl-pay-desc"><span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span> &mdash; if weight &ge; 60% of total active balance for slot &rarr; move to <code>builder_pending_withdrawals</code>. Otherwise: payment forfeited.</div>
+          </div>
+          <div class="bl-pay-arrow">&rarr;</div>
+          <div class="bl-pay-step">
+            <div class="bl-pay-icon" style="background:rgba(34,197,94,.2); border-color:var(--green);">5</div>
+            <div class="bl-pay-title">Withdrawal</div>
+            <div class="bl-pay-desc"><span class="swim-fn modified" onclick="showFnModal('process_withdrawals')">process_withdrawals</span> processes <code>builder_pending_withdrawals</code> FIFO into execution layer withdrawal messages. Builder receives ETH.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- SLOT TIMELINE -->
@@ -541,78 +905,6 @@ const FUNCTIONS = [
   { name: 'get_payload_attestation_due_ms', type: 'new', category: 'ptc', desc: 'Returns deadline for PTC members to attest to payload timeliness: 75% of slot duration (9 seconds into 12-second slot).', calls: [], params: 'epoch', file: 'validator.md' },
 ];
 
-const BLOCK_STEPS = [
-  {
-    title: 'Process Block Header',
-    desc: 'Validates the block header: correct slot, valid proposer, matching parent root. This is the entry gate - an invalid header means the block is rejected immediately.',
-    functions: [{ name: 'process_block_header', type: 'core' }],
-    detail: 'Checks: slot > state.slot, proposer_index is valid, parent_root == hash(state.latest_block_header), state_root placeholder set.'
-  },
-  {
-    title: 'Process Withdrawals',
-    desc: 'Handles withdrawals for both validators AND builders. Skips entirely if the parent block had no payload (empty block). Processes builder pending withdrawals, then validator partials, then builder sweep, then validator sweep.',
-    functions: [
-      { name: 'process_withdrawals', type: 'modified' },
-      { name: 'is_parent_block_full', type: 'new' },
-      { name: 'get_expected_withdrawals', type: 'modified' },
-      { name: 'get_builder_withdrawals', type: 'new' },
-      { name: 'get_builders_sweep_withdrawals', type: 'new' },
-      { name: 'apply_withdrawals', type: 'modified' },
-    ],
-    detail: 'Withdrawal order: 1) Builder pending withdrawals (FIFO), 2) Validator partial withdrawals, 3) Builder sweep (rotating), 4) Validator sweep (rotating). Max per payload limited.'
-  },
-  {
-    title: 'Process Execution Payload Bid',
-    desc: 'The core Gloas innovation. Instead of including a full execution payload, the proposer includes a signed bid from a builder. The bid is verified and a pending payment is recorded.',
-    functions: [
-      { name: 'process_execution_payload_bid', type: 'new' },
-      { name: 'is_active_builder', type: 'new' },
-      { name: 'can_builder_cover_bid', type: 'new' },
-    ],
-    detail: 'Verification: builder active, balance covers bid, valid BLS signature, blob count valid, slot matches, parent hash matches, prev_randao matches. On success: records BuilderPendingPayment.'
-  },
-  {
-    title: 'Process RANDAO',
-    desc: 'Mixes in the proposer\'s RANDAO reveal to accumulate randomness. This randomness is used for validator shuffling and PTC selection.',
-    functions: [{ name: 'process_randao', type: 'core' }],
-    detail: 'Proposer signs the epoch number. The reveal is XOR-ed into state.randao_mixes. Critical for unpredictable committee selection.'
-  },
-  {
-    title: 'Process Eth1 Data',
-    desc: 'Processes the Eth1 data vote from the block body. Used for tracking the execution layer chain.',
-    functions: [{ name: 'process_eth1_data', type: 'core' }],
-    detail: 'Block body includes an Eth1Data vote (deposit root, count, block hash). When a majority agree, it becomes canonical.'
-  },
-  {
-    title: 'Process Operations',
-    desc: 'Processes all block body operations: slashings, attestations (modified for payload tracking), deposits (now handling builder deposits), exits (now handling builder exits), and the new payload attestations.',
-    functions: [
-      { name: 'process_operations', type: 'modified' },
-      { name: 'process_attestation', type: 'modified' },
-      { name: 'process_payload_attestation', type: 'new' },
-      { name: 'process_deposit_request', type: 'modified' },
-      { name: 'process_voluntary_exit', type: 'modified' },
-    ],
-    detail: 'New in Gloas: process_payload_attestation validates PTC votes on payload timeliness. Attestations now track payment weight. Deposits distinguish builder vs validator.'
-  },
-  {
-    title: 'Process Sync Aggregate',
-    desc: 'Processes the sync committee aggregate signature and rewards participating validators.',
-    functions: [{ name: 'process_sync_aggregate', type: 'core' }],
-    detail: 'Sync committee of 512 validators sign the block. Participating validators receive rewards, non-participants receive penalties.'
-  },
-  {
-    title: 'Epoch Boundary (if last slot)',
-    desc: 'At the epoch boundary, Gloas adds two new processing steps: finalizing builder pending payments based on PTC quorum, and shifting the PTC window forward.',
-    functions: [
-      { name: 'process_epoch', type: 'modified' },
-      { name: 'process_builder_pending_payments', type: 'new' },
-      { name: 'process_ptc_window', type: 'new' },
-    ],
-    detail: 'Payment finalization: if payment_weight >= 60% of total active balance for the slot, payment moves to builder_pending_withdrawals. PTC window shifts and new assignments are cached.'
-  }
-];
-
 const SLOT_EVENTS = [
   { time: '0s', event: 'Proposer publishes beacon block with signed execution payload bid', actor: 'proposer', detail: 'The proposer has selected a bid from a builder. The block body contains signed_execution_payload_bid instead of a full execution payload. This triggers process_block() on receiving nodes.', fns: ['process_block', 'process_execution_payload_bid'] },
   { time: '0-1s', event: 'Block propagates through gossip network', actor: 'proposer', detail: 'The beacon block is gossiped via the beacon_block topic on the P2P network. Validators begin verifying the block header and bid validity.', fns: [] },
@@ -737,33 +1029,149 @@ document.querySelectorAll('.tab').forEach(tab => {
 });
 
 // Block lifecycle
-function renderBlockTimeline() {
-  const steps = document.querySelectorAll('#block-timeline .tl-step');
-  steps.forEach(step => {
-    step.addEventListener('click', () => {
-      const idx = parseInt(step.dataset.step);
-      steps.forEach((s, i) => {
-        s.classList.remove('active');
-        if (i < idx) s.classList.add('completed');
-        else s.classList.remove('completed');
-      });
-      step.classList.add('active');
-      renderBlockDetail(idx);
-    });
-  });
-  renderBlockDetail(0);
+// Block lifecycle - collapsible phases
+function togglePhase(id) {
+  const body = document.getElementById(id);
+  const chev = document.getElementById('chev-' + id);
+  body.classList.toggle('open');
+  if (chev) chev.innerHTML = body.classList.contains('open') ? '&#9660;' : '&#9654;';
 }
 
-function renderBlockDetail(idx) {
-  const s = BLOCK_STEPS[idx];
+const BLOCK_PHASE_DETAILS = {
+  header: {
+    title: 'process_block_header(state, block)',
+    badge: 'core',
+    checks: ['block.slot == state.slot (must target current slot)', 'block.proposer_index is valid and matches expected proposer', 'block.parent_root == hash_tree_root(state.latest_block_header)', 'State root left as zero placeholder (filled after full state transition)'],
+    stateWrites: ['state.latest_block_header updated with new block header'],
+    fns: [{ name: 'process_block_header', type: 'core' }],
+    note: 'Unchanged from Fulu. This is the first check - if the header is invalid, no further processing occurs.'
+  },
+  withdrawals: {
+    title: 'process_withdrawals(state)',
+    badge: 'modified',
+    checks: ['is_parent_block_full(state) - RETURNS EARLY if parent had no payload', 'get_expected_withdrawals(state) computes the full withdrawal list'],
+    stateWrites: ['Validator/builder balances decreased', 'next_withdrawal_validator_index updated', 'next_withdrawal_builder_index updated (NEW)', 'builder_pending_withdrawals dequeued (NEW)'],
+    fns: [
+      { name: 'process_withdrawals', type: 'modified' },
+      { name: 'is_parent_block_full', type: 'new' },
+      { name: 'get_expected_withdrawals', type: 'modified' },
+      { name: 'get_builder_withdrawals', type: 'new' },
+      { name: 'get_builders_sweep_withdrawals', type: 'new' },
+      { name: 'apply_withdrawals', type: 'modified' },
+      { name: 'is_builder_index', type: 'new' },
+    ],
+    note: 'Withdrawal order: 1) Builder pending withdrawals (FIFO, max MAX_WITHDRAWALS_PER_PAYLOAD-1), 2) Validator partial withdrawals, 3) Builder sweep (rotates through registry), 4) Validator sweep (rotates through registry). The is_parent_block_full guard is critical - if the previous slot had no execution payload, no withdrawals happen.'
+  },
+  bid: {
+    title: 'process_execution_payload_bid(state, block)',
+    badge: 'new',
+    checks: [
+      'If not self-build: builder must be active (deposit finalized, not exiting)',
+      'Builder balance must cover bid (minus pending withdrawals, keeping MIN_DEPOSIT)',
+      'BLS signature verification on the bid',
+      'Blob commitments count <= MAX_BLOB_COMMITMENTS_PER_BLOCK',
+      'bid.slot == state.slot',
+      'bid.parent_block_hash matches state.latest_block_hash',
+      'bid.prev_randao matches get_randao_mix(state, current_epoch)',
+    ],
+    stateWrites: [
+      'state.builder_pending_payments[slot_index] = BuilderPendingPayment(builder_index, proposer_index, amount, weight=0)',
+      'state.latest_execution_payload_bid = bid',
+      'state.payload_expected_withdrawals set from get_expected_withdrawals()',
+    ],
+    fns: [
+      { name: 'process_execution_payload_bid', type: 'new' },
+      { name: 'is_active_builder', type: 'new' },
+      { name: 'can_builder_cover_bid', type: 'new' },
+      { name: 'get_pending_balance_to_withdraw_for_builder', type: 'new' },
+    ],
+    note: 'This is THE core Gloas function. It replaces process_execution_payload which validated the full payload in previous forks. Now we only validate the bid - the actual payload is delivered out-of-band by the builder and validated separately.'
+  },
+  randao: {
+    title: 'process_randao(state, body)',
+    badge: 'core',
+    checks: ['Proposer signature over current epoch number is valid'],
+    stateWrites: ['state.randao_mixes[epoch % EPOCHS_PER_HISTORICAL_VECTOR] XOR-ed with reveal hash'],
+    fns: [{ name: 'process_randao', type: 'core' }],
+    note: 'Unchanged. The accumulated randomness feeds into compute_ptc (balance-weighted PTC selection) and all committee shuffling.'
+  },
+  eth1: {
+    title: 'process_eth1_data(state, body)',
+    badge: 'core',
+    checks: ['Eth1 data vote is well-formed'],
+    stateWrites: ['state.eth1_data_votes appended', 'state.eth1_data updated if majority threshold met'],
+    fns: [{ name: 'process_eth1_data', type: 'core' }],
+    note: 'Unchanged. Tracks execution layer deposit contract state.'
+  },
+  operations: {
+    title: 'process_operations(state, body)',
+    badge: 'modified',
+    checks: ['Each operation type validated individually'],
+    stateWrites: [
+      'Slashings applied to validator balances/statuses',
+      'Attestation participation flags updated + payment weight tracked (MODIFIED)',
+      'Deposits applied (MODIFIED: builder vs validator routing)',
+      'Exits initiated (MODIFIED: builder exits)',
+      'Payload attestation PTC votes recorded (NEW)',
+    ],
+    fns: [
+      { name: 'process_operations', type: 'modified' },
+      { name: 'process_attestation', type: 'modified' },
+      { name: 'is_attestation_same_slot', type: 'new' },
+      { name: 'process_payload_attestation', type: 'new' },
+      { name: 'get_indexed_payload_attestation', type: 'new' },
+      { name: 'is_valid_indexed_payload_attestation', type: 'new' },
+      { name: 'process_deposit_request', type: 'modified' },
+      { name: 'apply_deposit_for_builder', type: 'new' },
+      { name: 'process_voluntary_exit', type: 'modified' },
+      { name: 'initiate_builder_exit', type: 'new' },
+    ],
+    note: 'Three key changes: (1) Attestations now track whether the attester saw the payload - same-slot attestations with payload flag add effective_balance to the pending payment weight. (2) Deposits with BUILDER_WITHDRAWAL_PREFIX (0x03) are routed to the builder registry instead of validator registry. (3) payload_attestations from PTC members (for the PREVIOUS slot) are validated and recorded.'
+  },
+  sync: {
+    title: 'process_sync_aggregate(state, sync_aggregate)',
+    badge: 'core',
+    checks: ['Aggregate BLS signature from sync committee is valid'],
+    stateWrites: ['Participating validators receive rewards', 'Non-participating validators penalized', 'Proposer receives inclusion reward'],
+    fns: [{ name: 'process_sync_aggregate', type: 'core' }],
+    note: 'Unchanged. 512-member sync committee attests to the head block for light client support.'
+  },
+};
+
+function showBlockPhaseDetail(phase) {
+  const d = BLOCK_PHASE_DETAILS[phase];
+  if (!d) return;
+  // Highlight the active step card
+  document.querySelectorAll('.bl-step-card').forEach(c => c.classList.remove('active-step'));
+  const card = document.querySelector(`.bl-step-card[data-phase="${phase}"]`);
+  if (card) card.classList.add('active-step');
+
   const panel = document.getElementById('block-detail');
   panel.innerHTML = `
-    <h3>${s.title}</h3>
-    <p style="color:var(--text2); margin-bottom:12px; line-height:1.5;">${s.desc}</p>
-    <p style="font-size:12px; color:var(--text2); margin-bottom:16px; padding:10px; background:var(--bg); border-radius:8px; border-left:3px solid var(--accent);">${s.detail}</p>
-    <h4 style="font-size:13px; color:var(--text2); margin-bottom:8px;">Functions involved:</h4>
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+      <span class="bl-step-badge ${d.badge}">${d.badge === 'new' ? 'NEW in Gloas' : d.badge === 'modified' ? 'MODIFIED in Gloas' : 'Unchanged'}</span>
+    </div>
+    <h3 style="font-family:monospace; font-size:16px; margin-bottom:12px;">${d.title}</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+      <div>
+        <h4 style="font-size:12px; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">Validation Checks</h4>
+        <ul style="font-size:12px; color:var(--text); line-height:1.8; padding-left:16px;">
+          ${d.checks.map(c => `<li>${c}</li>`).join('')}
+        </ul>
+      </div>
+      <div>
+        <h4 style="font-size:12px; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">State Writes</h4>
+        <ul style="font-size:12px; color:var(--text); line-height:1.8; padding-left:16px;">
+          ${d.stateWrites.map(w => `<li>${w}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+    <div style="padding:12px; background:var(--bg); border-radius:8px; border-left:3px solid var(--accent); margin-bottom:16px;">
+      <p style="font-size:12px; color:var(--text2); line-height:1.6;">${d.note}</p>
+    </div>
+    <h4 style="font-size:12px; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;">Functions</h4>
     <div class="fn-list">
-      ${s.functions.map(f => `<span class="fn-tag ${f.type}" onclick="showFnModal('${f.name}')">${f.name}</span>`).join('')}
+      ${d.fns.map(f => `<span class="fn-tag ${f.type}" onclick="showFnModal('${f.name}')">${f.name}</span>`).join('')}
     </div>
   `;
 }
@@ -1141,7 +1549,6 @@ function drawParticles() {
 window.addEventListener('resize', resizeCanvas);
 initParticles();
 drawParticles();
-renderBlockTimeline();
 renderSlotTimeline();
 renderCallGraph('block');
 renderFunctions();
@@ -1216,14 +1623,44 @@ document.addEventListener('mouseover', (e) => {
     return;
   }
 
-  // tl-step (block lifecycle timeline steps)
-  const tlStep = e.target.closest('.tl-step');
-  if (tlStep) {
-    const idx = parseInt(tlStep.dataset.step);
-    const s = BLOCK_STEPS[idx];
-    if (s) {
-      showTooltip(`<div class="tt-title">${s.title}</div><div class="tt-desc">${s.desc}</div>`, e);
+  // bl-step-card (block lifecycle step cards)
+  const blStep = e.target.closest('.bl-step-card');
+  if (blStep) {
+    const phase = blStep.dataset.phase;
+    const d = BLOCK_PHASE_DETAILS[phase];
+    if (d) {
+      showTooltip(`<div class="tt-badge ${d.badge}">${d.badge}</div><div class="tt-title">${d.title}</div><div class="tt-desc">${d.note}</div>`, e);
     }
+    return;
+  }
+
+  // swim-substep (swimlane substeps)
+  const swimSub = e.target.closest('.swim-substep');
+  if (swimSub) {
+    const fnEl = swimSub.querySelector('.swim-fn');
+    if (fnEl) {
+      const name = fnEl.textContent.trim();
+      const html = fnTooltipHtml(name);
+      if (html) showTooltip(html, e);
+    }
+    return;
+  }
+
+  // swim-fn (swimlane function badges)
+  const swimFn = e.target.closest('.swim-fn');
+  if (swimFn) {
+    const name = swimFn.textContent.trim();
+    const html = fnTooltipHtml(name);
+    if (html) showTooltip(html, e);
+    return;
+  }
+
+  // bl-pay-step (payment flow steps)
+  const payStep = e.target.closest('.bl-pay-step');
+  if (payStep) {
+    const title = payStep.querySelector('.bl-pay-title')?.textContent;
+    const desc = payStep.querySelector('.bl-pay-desc')?.textContent;
+    if (title) showTooltip(`<div class="tt-title">${title}</div><div class="tt-desc">${desc}</div>`, e);
     return;
   }
 
@@ -1271,7 +1708,7 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('mouseout', (e) => {
   // Hide when leaving an interactive element (with small delay to prevent flicker)
-  if (e.target.closest('.fn-tag, .fn-card, .cg-node, .tl-step, .slot-row, .state-field, .slot-cell')) {
+  if (e.target.closest('.fn-tag, .fn-card, .cg-node, .bl-step-card, .swim-substep, .swim-fn, .bl-pay-step, .slot-row, .state-field, .slot-cell')) {
     hoverTimeout = setTimeout(hideTooltip, 100);
   }
 });
