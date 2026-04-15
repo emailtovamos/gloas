@@ -144,10 +144,85 @@
 
   /* RESPONSIVE */
   @media (max-width: 768px) {
+    main { padding: 16px 12px; }
+    h2 { font-size: 20px; }
     .state-container { grid-template-columns: 1fr; }
     .fn-grid { grid-template-columns: 1fr; }
-    nav .tabs { gap: 2px; }
-    nav .tab { padding: 6px 10px; font-size: 12px; }
+
+    /* Nav: horizontal scroll for tabs */
+    nav { padding: 0 12px; height: 50px; }
+    nav .logo { font-size: 15px; margin-right: 16px; }
+    nav .tabs { gap: 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    nav .tabs::-webkit-scrollbar { display: none; }
+    nav .tab { padding: 6px 10px; font-size: 11px; flex-shrink: 0; }
+
+    /* Swimlane: scroll horizontally */
+    .swimlane { grid-template-columns: 50px repeat(5, minmax(140px, 1fr)); overflow-x: auto; font-size: 11px; }
+    .swim-label { padding: 8px 4px; font-size: 9px; }
+    .swim-time { font-size: 9px; padding: 8px 4px; }
+    .swim-event { padding: 6px 8px; font-size: 10px; }
+    .swim-fn { font-size: 9px; }
+    .swim-substep { padding: 3px 4px; gap: 4px; }
+
+    /* Block anatomy */
+    .bl-body-grid { grid-template-columns: 1fr; }
+    .bl-phase-header { padding: 12px 14px; gap: 10px; }
+    .bl-phase-title { font-size: 14px; }
+    .bl-step-card { padding: 10px 12px; gap: 10px; }
+    .bl-step-name { font-size: 12px; }
+    .bl-step-desc { font-size: 11px; }
+
+    /* Payment flow: stack vertically */
+    .bl-payment-flow { flex-direction: column; align-items: stretch; }
+    .bl-pay-step { min-width: unset; }
+    .bl-pay-arrow { text-align: center; transform: rotate(90deg); font-size: 16px; padding: 0; }
+    .bl-pay-desc { text-align: left; padding: 0 4px; }
+
+    /* Detail panels */
+    .detail-panel { padding: 14px; }
+    .detail-panel h3 { font-size: 15px; }
+
+    /* Call graph: ensure scrollable */
+    .call-graph { padding: 10px; }
+    .cg-node { font-size: 10px; padding: 5px 8px; }
+
+    /* Epoch grid */
+    .epoch-grid { grid-template-columns: repeat(8, 1fr); gap: 3px; }
+    .slot-cell { font-size: 8px; }
+
+    /* Slot timeline */
+    .slot-row { padding: 10px 10px; gap: 8px; }
+    .slot-event { font-size: 12px; }
+    .slot-time { font-size: 10px; min-width: 40px; }
+    .slot-actor { font-size: 9px; padding: 2px 6px; }
+
+    /* Cards */
+    .card { padding: 14px; }
+
+    /* Legend: wrap nicely */
+    .legend { gap: 10px; }
+    .legend-item { font-size: 11px; }
+
+    /* Tooltip: narrower on mobile */
+    .tooltip { max-width: 260px; font-size: 11px; }
+
+    /* Modal */
+    .modal { padding: 20px 16px; width: 95%; }
+
+    /* Overview cards */
+    .fn-tag { font-size: 10px; padding: 3px 7px; }
+
+    /* Fork lineage: scroll */
+    .card > div[style*="display:flex"] { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
+
+  @media (max-width: 480px) {
+    nav .logo { display: none; }
+    .swimlane { grid-template-columns: 40px repeat(5, minmax(120px, 1fr)); }
+    .epoch-grid { grid-template-columns: repeat(4, 1fr); }
+    .fn-grid { grid-template-columns: 1fr; }
+    h2 { font-size: 18px; }
+    .bl-phase-num { width: 26px; height: 26px; font-size: 12px; }
   }
 
   /* ANIMATED FLOW ARROWS */
