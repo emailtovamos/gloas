@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gloas Hardfork - Interactive Visualisation</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1e293b;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --orange: #f97316;
+    --cyan: #06b6d4;
+    --pink: #ec4899;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --border: #334155;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', -apple-system, sans-serif; overflow-x: hidden; }
+
+  /* NAV */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: rgba(10,14,26,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; height: 56px; }
+  nav .logo { font-weight: 700; font-size: 18px; color: var(--accent2); margin-right: 32px; white-space: nowrap; }
+  nav .tabs { display: flex; gap: 4px; overflow-x: auto; }
+  nav .tab { padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text2); transition: all .2s; white-space: nowrap; border: 1px solid transparent; }
+  nav .tab:hover { color: var(--text); background: var(--bg3); }
+  nav .tab.active { color: #fff; background: var(--accent); border-color: var(--accent2); }
+
+  /* MAIN */
+  main { margin-top: 56px; padding: 24px; max-width: 1400px; margin-left: auto; margin-right: auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  h2 { font-size: 24px; font-weight: 700; margin-bottom: 16px; }
+  h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; color: var(--accent2); }
+  p.desc { color: var(--text2); margin-bottom: 24px; line-height: 1.6; max-width: 800px; }
+
+  /* CARDS */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .card:hover { border-color: var(--accent); }
+
+  /* FLOW DIAGRAM */
+  .flow-container { position: relative; overflow-x: auto; padding: 20px 0; }
+  svg.flow { width: 100%; min-height: 500px; }
+  svg text { font-family: 'Inter', -apple-system, sans-serif; }
+
+  /* TIMELINE */
+  .timeline { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 40px 20px 20px; position: relative; }
+  .timeline::before { content: ''; position: absolute; top: 60px; left: 40px; right: 40px; height: 3px; background: var(--border); border-radius: 2px; }
+  .tl-step { position: relative; min-width: 180px; flex-shrink: 0; text-align: center; cursor: pointer; }
+  .tl-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--bg3); border: 3px solid var(--border); margin: 0 auto 16px; position: relative; z-index: 2; transition: all .3s; }
+  .tl-step.active .tl-dot, .tl-step:hover .tl-dot { background: var(--accent); border-color: var(--accent2); box-shadow: 0 0 16px rgba(99,102,241,.5); }
+  .tl-step.completed .tl-dot { background: var(--green); border-color: var(--green); }
+  .tl-label { font-size: 12px; font-weight: 600; color: var(--text2); padding: 0 8px; }
+  .tl-step.active .tl-label, .tl-step:hover .tl-label { color: var(--text); }
+
+  /* DETAIL PANEL */
+  .detail-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-top: 24px; min-height: 200px; transition: all .3s; }
+  .detail-panel h3 { margin-bottom: 8px; }
+  .detail-panel .fn-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .fn-tag { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-family: 'SF Mono', 'Fira Code', monospace; cursor: pointer; transition: all .2s; border: 1px solid; }
+  .fn-tag.core { background: rgba(99,102,241,.15); border-color: var(--accent); color: var(--accent2); }
+  .fn-tag.new { background: rgba(34,197,94,.15); border-color: var(--green); color: var(--green); }
+  .fn-tag.modified { background: rgba(234,179,8,.15); border-color: var(--yellow); color: var(--yellow); }
+  .fn-tag:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+
+  /* FUNCTION EXPLORER */
+  .fn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .fn-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; transition: all .2s; }
+  .fn-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .fn-card .fn-name { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .fn-card .fn-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .fn-card .fn-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+  .badge-new { background: rgba(34,197,94,.2); color: var(--green); }
+  .badge-modified { background: rgba(234,179,8,.2); color: var(--yellow); }
+  .badge-core { background: rgba(99,102,241,.2); color: var(--accent2); }
+
+  /* FILTER */
+  .filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 13px; transition: all .2s; }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--text); background: rgba(99,102,241,.1); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200; backdrop-filter: blur(4px); justify-content: center; align-items: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 32px; max-width: 700px; width: 90%; max-height: 80vh; overflow-y: auto; position: relative; }
+  .modal h3 { font-size: 20px; margin-bottom: 4px; }
+  .modal .modal-subtitle { color: var(--text2); font-size: 13px; margin-bottom: 16px; }
+  .modal pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 13px; overflow-x: auto; line-height: 1.6; }
+  .modal pre .kw { color: var(--pink); }
+  .modal pre .fn { color: var(--cyan); }
+  .modal pre .cm { color: var(--text2); }
+  .modal pre .str { color: var(--green); }
+  .modal pre .num { color: var(--orange); }
+  .modal-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { border-color: var(--red); color: var(--red); }
+  .modal .calls-section { margin-top: 16px; }
+  .modal .calls-section h4 { font-size: 14px; color: var(--text2); margin-bottom: 8px; }
+
+  /* INTERACTIVE SLOT DIAGRAM */
+  .slot-diagram { display: grid; grid-template-columns: 1fr; gap: 0; margin: 24px 0; }
+  .slot-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-left: 3px solid var(--border); position: relative; transition: all .3s; }
+  .slot-row:hover { background: rgba(99,102,241,.05); border-left-color: var(--accent); }
+  .slot-row.active { background: rgba(99,102,241,.1); border-left-color: var(--accent); }
+  .slot-time { font-size: 11px; font-weight: 700; color: var(--text2); min-width: 50px; font-family: monospace; }
+  .slot-event { font-size: 13px; font-weight: 500; }
+  .slot-actor { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-left: auto; }
+  .actor-proposer { background: rgba(99,102,241,.2); color: var(--accent2); }
+  .actor-builder { background: rgba(6,182,212,.2); color: var(--cyan); }
+  .actor-ptc { background: rgba(236,72,153,.2); color: var(--pink); }
+  .actor-attester { background: rgba(234,179,8,.2); color: var(--yellow); }
+
+  /* ANIMATED PARTICLES */
+  .particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+  /* SEARCH */
+  .search-box { width: 100%; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); font-size: 14px; margin-bottom: 20px; outline: none; }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--text2); }
+
+  /* STATE DIAGRAM */
+  .state-container { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
+  .state-fields { max-height: 600px; overflow-y: auto; }
+  .state-field { padding: 10px 14px; border-radius: 8px; cursor: pointer; transition: all .2s; border: 1px solid transparent; }
+  .state-field:hover { background: var(--bg3); border-color: var(--border); }
+  .state-field.active { background: rgba(99,102,241,.1); border-color: var(--accent); }
+  .state-field .sf-name { font-family: monospace; font-size: 13px; font-weight: 600; }
+  .state-field .sf-type { font-size: 11px; color: var(--text2); }
+  .sf-badge { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .sf-badge.new { background: var(--green); }
+  .sf-badge.modified { background: var(--yellow); }
+  .sf-badge.existing { background: var(--text2); }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .state-container { grid-template-columns: 1fr; }
+    .fn-grid { grid-template-columns: 1fr; }
+    nav .tabs { gap: 2px; }
+    nav .tab { padding: 6px 10px; font-size: 12px; }
+  }
+
+  /* ANIMATED FLOW ARROWS */
+  @keyframes flowPulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .detail-panel { animation: slideIn .3s ease; }
+
+  /* Call graph */
+  .call-graph { position: relative; padding: 20px; }
+  .cg-node { position: absolute; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-family: monospace; font-weight: 600; cursor: pointer; transition: all .2s; border: 2px solid; z-index: 2; white-space: nowrap; }
+  .cg-node:hover { transform: scale(1.05); z-index: 10; }
+  .cg-node.root { background: rgba(99,102,241,.2); border-color: var(--accent); color: var(--accent2); }
+  .cg-node.l1 { background: rgba(6,182,212,.15); border-color: var(--cyan); color: var(--cyan); }
+  .cg-node.l2 { background: rgba(34,197,94,.15); border-color: var(--green); color: var(--green); }
+  .cg-node.l3 { background: rgba(234,179,8,.15); border-color: var(--yellow); color: var(--yellow); }
+
+  /* Animated connection lines */
+  svg.connections { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  svg.connections line { stroke: var(--border); stroke-width: 1.5; }
+  svg.connections line.highlight { stroke: var(--accent); stroke-width: 2; }
+
+  /* Epoch diagram */
+  .epoch-grid { display: grid; grid-template-columns: repeat(32, 1fr); gap: 4px; margin: 16px 0; }
+  .slot-cell { aspect-ratio: 1; border-radius: 4px; background: var(--bg3); border: 1px solid var(--border); cursor: pointer; transition: all .2s; position: relative; display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--text2); }
+  .slot-cell:hover { border-color: var(--accent); transform: scale(1.2); z-index: 2; }
+  .slot-cell.full { background: rgba(34,197,94,.3); border-color: var(--green); }
+  .slot-cell.empty { background: rgba(239,68,68,.2); border-color: var(--red); }
+  .slot-cell.pending { background: rgba(234,179,8,.2); border-color: var(--yellow); }
+  .slot-cell.current { box-shadow: 0 0 12px rgba(99,102,241,.6); border-color: var(--accent); }
+
+  /* Tooltip */
+  .tooltip { position: fixed; background: var(--bg2); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 12px; z-index: 300; pointer-events: none; max-width: 300px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: none; }
+  .tooltip.show { display: block; }
+</style>
+</head>
+<body>
+
+<canvas class="particle-canvas" id="particles"></canvas>
+
+<nav>
+  <div class="logo">GLOAS Hardfork</div>
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-view="overview">Overview</div>
+    <div class="tab" data-view="block-lifecycle">Block Lifecycle</div>
+    <div class="tab" data-view="slot-timeline">Slot Timeline</div>
+    <div class="tab" data-view="call-graph">Call Graph</div>
+    <div class="tab" data-view="functions">All Functions</div>
+    <div class="tab" data-view="state">BeaconState</div>
+    <div class="tab" data-view="epoch">Epoch View</div>
+  </div>
+</nav>
+
+<main>
+  <!-- OVERVIEW -->
+  <div class="view active" id="view-overview">
+    <h2>Gloas: Enshrined Proposer-Builder Separation</h2>
+    <p class="desc">Gloas (Fork #7) enshrines Proposer-Builder Separation into the Ethereum consensus layer. Builders become first-class protocol entities with their own registry. Proposers include execution payload <em>bids</em> instead of full payloads. A Payload Timeliness Committee (PTC) of 512 validators attests to payload availability.</p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 24px;">
+      <div class="card" style="border-left: 4px solid var(--accent);">
+        <h3 style="font-size:15px;">Builder Registry</h3>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Builders are registered on-chain with deposits, balances, and withdrawal credentials. They can be slashed, exit voluntarily, and receive payments through the protocol.</p>
+        <div style="margin-top:12px;">
+          <span class="fn-tag new" onclick="showFnModal('add_builder_to_registry')">add_builder_to_registry</span>
+          <span class="fn-tag new" onclick="showFnModal('is_active_builder')">is_active_builder</span>
+          <span class="fn-tag new" onclick="showFnModal('initiate_builder_exit')">initiate_builder_exit</span>
+        </div>
+      </div>
+      <div class="card" style="border-left: 4px solid var(--cyan);">
+        <h3 style="font-size:15px;">Execution Payload Bids</h3>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Instead of including full execution payloads, proposers include signed bids from builders. The bid specifies block hash, value, and blob commitments. The actual payload is delivered separately.</p>
+        <div style="margin-top:12px;">
+          <span class="fn-tag new" onclick="showFnModal('process_execution_payload_bid')">process_execution_payload_bid</span>
+          <span class="fn-tag new" onclick="showFnModal('can_builder_cover_bid')">can_builder_cover_bid</span>
+        </div>
+      </div>
+      <div class="card" style="border-left: 4px solid var(--pink);">
+        <h3 style="font-size:15px;">Payload Timeliness Committee</h3>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">512 validators are selected per slot (balance-weighted) to attest whether the execution payload was delivered on time. Their votes determine if the builder gets paid.</p>
+        <div style="margin-top:12px;">
+          <span class="fn-tag new" onclick="showFnModal('compute_ptc')">compute_ptc</span>
+          <span class="fn-tag new" onclick="showFnModal('process_payload_attestation')">process_payload_attestation</span>
+        </div>
+      </div>
+      <div class="card" style="border-left: 4px solid var(--green);">
+        <h3 style="font-size:15px;">Builder Payments & Withdrawals</h3>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Payments flow from proposer to builder through a two-phase commit: pending payment recorded at block time, finalized after PTC quorum. Withdrawals sweep both builders and validators.</p>
+        <div style="margin-top:12px;">
+          <span class="fn-tag new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
+          <span class="fn-tag modified" onclick="showFnModal('process_withdrawals')">process_withdrawals</span>
+        </div>
+      </div>
+      <div class="card" style="border-left: 4px solid var(--yellow);">
+        <h3 style="font-size:15px;">Modified Attestations</h3>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Attestations now signal payload availability. Same-slot attestations contribute to PTC quorum weight, influencing whether builder pending payments are honored.</p>
+        <div style="margin-top:12px;">
+          <span class="fn-tag modified" onclick="showFnModal('process_attestation')">process_attestation</span>
+          <span class="fn-tag new" onclick="showFnModal('is_attestation_same_slot')">is_attestation_same_slot</span>
+        </div>
+      </div>
+      <div class="card" style="border-left: 4px solid var(--orange);">
+        <h3 style="font-size:15px;">Fork Choice Changes</h3>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Fork choice tracks payload status (empty/full/pending) per block. Blocks with full payloads are weighted higher. New handlers for execution payload envelopes and PTC messages.</p>
+        <div style="margin-top:12px;">
+          <span class="fn-tag new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span>
+          <span class="fn-tag new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <h3 style="font-size:15px;">Fork Lineage</h3>
+      <div style="display:flex; align-items:center; gap:0; overflow-x:auto; padding:16px 0;">
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Phase 0<br><span style="color:var(--text2); font-size:10px;">PoS Genesis</span></div>
+        <div style="width:30px; height:2px; background:var(--border); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Altair<br><span style="color:var(--text2); font-size:10px;">Sync Committees</span></div>
+        <div style="width:30px; height:2px; background:var(--border); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Bellatrix<br><span style="color:var(--text2); font-size:10px;">The Merge</span></div>
+        <div style="width:30px; height:2px; background:var(--border); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Capella<br><span style="color:var(--text2); font-size:10px;">Withdrawals</span></div>
+        <div style="width:30px; height:2px; background:var(--border); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Deneb<br><span style="color:var(--text2); font-size:10px;">Blobs</span></div>
+        <div style="width:30px; height:2px; background:var(--border); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Electra<br><span style="color:var(--text2); font-size:10px;">EIP-7251</span></div>
+        <div style="width:30px; height:2px; background:var(--border); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 8px 16px; border-radius:8px; background:var(--bg3); font-size:12px; white-space:nowrap;">Fulu<br><span style="color:var(--text2); font-size:10px;">PeerDAS</span></div>
+        <div style="width:30px; height:2px; background:var(--accent); flex-shrink:0;"></div>
+        <div style="text-align:center; padding: 10px 20px; border-radius:8px; background:rgba(99,102,241,.2); border:2px solid var(--accent); font-size:13px; font-weight:700; white-space:nowrap; color:var(--accent2);">GLOAS<br><span style="font-size:10px; font-weight:400;">ePBS (EIP-7732)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCK LIFECYCLE -->
+  <div class="view" id="view-block-lifecycle">
+    <h2>Block Lifecycle</h2>
+    <p class="desc">Follow a beacon block from proposal through state transition. Click each stage to see which functions execute and how data flows.</p>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Core</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div> New in Gloas</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);"></div> Modified in Gloas</div>
+    </div>
+
+    <div class="timeline" id="block-timeline">
+      <div class="tl-step active" data-step="0">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Block Header</div>
+      </div>
+      <div class="tl-step" data-step="1">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Withdrawals</div>
+      </div>
+      <div class="tl-step" data-step="2">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Payload Bid</div>
+      </div>
+      <div class="tl-step" data-step="3">
+        <div class="tl-dot"></div>
+        <div class="tl-label">RANDAO</div>
+      </div>
+      <div class="tl-step" data-step="4">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Eth1 Data</div>
+      </div>
+      <div class="tl-step" data-step="5">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Operations</div>
+      </div>
+      <div class="tl-step" data-step="6">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Sync Aggregate</div>
+      </div>
+      <div class="tl-step" data-step="7">
+        <div class="tl-dot"></div>
+        <div class="tl-label">Epoch Processing</div>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="block-detail"></div>
+  </div>
+
+  <!-- SLOT TIMELINE -->
+  <div class="view" id="view-slot-timeline">
+    <h2>Life of a Slot (12 seconds)</h2>
+    <p class="desc">A single 12-second slot in Gloas involves multiple actors: the proposer, builder, PTC members, and regular attesters. This timeline shows when each event occurs.</p>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Proposer</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cyan);"></div> Builder</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--pink);"></div> PTC</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);"></div> Attesters</div>
+    </div>
+
+    <div class="card">
+      <div class="slot-diagram" id="slot-timeline-diagram"></div>
+    </div>
+
+    <div class="detail-panel" id="slot-detail">
+      <h3>Click an event to see details</h3>
+      <p style="color:var(--text2);">Each slot involves a carefully orchestrated sequence of actions across proposers, builders, and validators.</p>
+    </div>
+  </div>
+
+  <!-- CALL GRAPH -->
+  <div class="view" id="view-call-graph">
+    <h2>Function Call Graph</h2>
+    <p class="desc">Interactive call graph showing how functions invoke each other during block and epoch processing. Click any node to see its details.</p>
+
+    <div class="filters">
+      <button class="filter-btn active" data-graph="block">process_block</button>
+      <button class="filter-btn" data-graph="epoch">process_epoch</button>
+      <button class="filter-btn" data-graph="withdrawals">Withdrawals</button>
+      <button class="filter-btn" data-graph="fork">upgrade_to_gloas</button>
+    </div>
+
+    <div class="card" style="min-height:500px; position:relative; overflow:hidden;">
+      <svg class="connections" id="cg-svg"></svg>
+      <div class="call-graph" id="call-graph-container" style="min-height:480px;"></div>
+    </div>
+  </div>
+
+  <!-- ALL FUNCTIONS -->
+  <div class="view" id="view-functions">
+    <h2>All Gloas Functions</h2>
+    <p class="desc">Every function defined or modified in the Gloas hardfork specification. Click any function for full details.</p>
+
+    <input type="text" class="search-box" id="fn-search" placeholder="Search functions... (e.g. builder, withdrawal, attestation)">
+
+    <div class="filters" id="fn-filters">
+      <button class="filter-btn active" data-filter="all">All (48)</button>
+      <button class="filter-btn" data-filter="new">New (30+)</button>
+      <button class="filter-btn" data-filter="modified">Modified (12+)</button>
+      <button class="filter-btn" data-filter="core">Core (6)</button>
+    </div>
+
+    <div class="fn-grid" id="fn-grid"></div>
+  </div>
+
+  <!-- BEACON STATE -->
+  <div class="view" id="view-state">
+    <h2>BeaconState Fields</h2>
+    <p class="desc">The complete beacon state with Gloas modifications highlighted. New fields are green, modified fields are yellow.</p>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div> New in Gloas</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);"></div> Modified</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--text2);"></div> Inherited</div>
+    </div>
+
+    <div class="state-container">
+      <div class="state-fields card" id="state-fields"></div>
+      <div class="detail-panel" id="state-detail">
+        <h3>Click a field to see details</h3>
+        <p style="color:var(--text2);">Gloas adds 9 new fields and removes the latest_execution_payload_header.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EPOCH VIEW -->
+  <div class="view" id="view-epoch">
+    <h2>Epoch View</h2>
+    <p class="desc">Visualise 32 slots in an epoch. Each cell represents a slot with its payload status. At the epoch boundary, pending payments are finalized and PTC windows shift.</p>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div> Full Payload</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);"></div> Pending</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div> Empty / Missed</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Current</div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px; margin-bottom:8px;">Epoch N</h3>
+      <div class="epoch-grid" id="epoch-grid"></div>
+      <div style="display:flex; justify-content:space-between; margin-top:12px;">
+        <button class="filter-btn" id="epoch-prev" style="cursor:pointer;">Previous Epoch</button>
+        <button class="filter-btn" id="epoch-animate" style="cursor:pointer; border-color:var(--accent); color:var(--accent2);">Animate Slots</button>
+        <button class="filter-btn" id="epoch-next" style="cursor:pointer;">Next Epoch</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3 style="font-size:14px;">Epoch Boundary Processing</h3>
+      <p style="color:var(--text2); font-size:13px; margin-bottom:12px;">At the end of each epoch, these Gloas-specific functions execute:</p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <span class="fn-tag new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
+        <span class="fn-tag new" onclick="showFnModal('process_ptc_window')">process_ptc_window</span>
+        <span class="fn-tag core" onclick="showFnModal('process_epoch')">process_epoch</span>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="epoch-detail">
+      <h3>Click a slot to see details</h3>
+      <p style="color:var(--text2);">Each slot shows the payload status and which functions executed.</p>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ===================== DATA =====================
+
+const FUNCTIONS = [
+  // CORE
+  { name: 'process_block', type: 'core', category: 'block', desc: 'Main entry point for block processing. Orchestrates all sub-processing steps in order.', calls: ['process_block_header','process_withdrawals','process_execution_payload_bid','process_randao','process_eth1_data','process_operations','process_sync_aggregate'], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'process_epoch', type: 'modified', category: 'epoch', desc: 'Epoch boundary processing. Now includes builder pending payments and PTC window updates.', calls: ['process_justification_and_finalization','process_rewards_and_penalties','process_registry_updates','process_slashings','process_eth1_data_reset','process_pending_deposits','process_pending_consolidations','process_effective_balance_updates','process_builder_pending_payments','process_ptc_window'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'process_slot', type: 'modified', category: 'slot', desc: 'Per-slot processing. Caches state/block roots and resets execution payload availability for the next slot.', calls: [], params: 'state', file: 'beacon-chain.md' },
+  { name: 'state_transition', type: 'core', category: 'block', desc: 'Top-level state transition. Processes slots up to block slot, then processes the block.', calls: ['process_slot','process_epoch','process_block'], params: 'state, signed_block', file: 'beacon-chain.md' },
+  { name: 'process_operations', type: 'modified', category: 'block', desc: 'Processes all block body operations including the new payload attestations.', calls: ['process_proposer_slashing','process_attester_slashing','process_attestation','process_deposit','process_voluntary_exit','process_bls_to_execution_change','process_payload_attestation'], params: 'state, body', file: 'beacon-chain.md' },
+  { name: 'process_block_header', type: 'core', category: 'block', desc: 'Validates and applies block header. Checks slot, proposer index, parent root, state root.', calls: [], params: 'state, block', file: 'beacon-chain.md' },
+
+  // NEW - Builder Management
+  { name: 'add_builder_to_registry', type: 'new', category: 'builder', desc: 'Registers a new builder on-chain. Creates a Builder object with pubkey, execution address, balance, and deposit epoch.', calls: ['get_index_for_new_builder'], params: 'state, pubkey, withdrawal_credentials, amount, slot', file: 'beacon-chain.md' },
+  { name: 'get_index_for_new_builder', type: 'new', category: 'builder', desc: 'Finds an available slot in the builder registry. Reuses indices of fully-exited builders with zero balance, or appends.', calls: [], params: 'state', file: 'beacon-chain.md' },
+  { name: 'is_active_builder', type: 'new', category: 'builder', desc: 'Checks if builder is active: deposit finalized AND not exiting (withdrawable_epoch == FAR_FUTURE_EPOCH).', calls: [], params: 'state, builder_index', file: 'beacon-chain.md' },
+  { name: 'initiate_builder_exit', type: 'new', category: 'builder', desc: 'Starts the builder exit process. Sets withdrawable_epoch to current_epoch + MIN_BUILDER_WITHDRAWABILITY_DELAY (64 epochs).', calls: [], params: 'state, builder_index', file: 'beacon-chain.md' },
+  { name: 'can_builder_cover_bid', type: 'new', category: 'builder', desc: 'Checks if builder balance can cover a bid amount, accounting for pending withdrawals and maintaining MIN_DEPOSIT_AMOUNT.', calls: ['get_pending_balance_to_withdraw_for_builder'], params: 'state, builder_index, bid_amount', file: 'beacon-chain.md' },
+  { name: 'get_pending_balance_to_withdraw_for_builder', type: 'new', category: 'builder', desc: 'Sums all pending withdrawals and pending payment amounts for a given builder.', calls: [], params: 'state, builder_index', file: 'beacon-chain.md' },
+  { name: 'apply_deposit_for_builder', type: 'new', category: 'builder', desc: 'Applies a deposit for a builder. Creates new builder or tops up existing builder balance. Verifies deposit signature.', calls: ['add_builder_to_registry'], params: 'state, ...', file: 'beacon-chain.md' },
+
+  // NEW - Execution Payload Bid
+  { name: 'process_execution_payload_bid', type: 'new', category: 'bid', desc: 'Processes the signed execution payload bid in a block. Verifies builder is active, can cover bid, validates signature, slot, parent hash, and records pending payment.', calls: ['is_active_builder','can_builder_cover_bid'], params: 'state, block', file: 'beacon-chain.md' },
+
+  // NEW - PTC
+  { name: 'compute_ptc', type: 'new', category: 'ptc', desc: 'Computes the Payload Timeliness Committee for a slot. Uses balance-weighted selection to pick PTC_SIZE (512) validators.', calls: ['compute_balance_weighted_selection'], params: 'state, slot', file: 'beacon-chain.md' },
+  { name: 'get_ptc', type: 'new', category: 'ptc', desc: 'Retrieves cached PTC from state.ptc_window for a given slot. Supports lookups up to MIN_SEED_LOOKAHEAD ahead.', calls: [], params: 'state, slot', file: 'beacon-chain.md' },
+  { name: 'process_payload_attestation', type: 'new', category: 'ptc', desc: 'Processes an aggregated payload attestation from PTC members. Verifies it targets the parent block, validates signatures.', calls: ['get_indexed_payload_attestation','is_valid_indexed_payload_attestation'], params: 'state, payload_attestation', file: 'beacon-chain.md' },
+  { name: 'get_indexed_payload_attestation', type: 'new', category: 'ptc', desc: 'Converts aggregated payload attestation to indexed form by expanding the bitvector to actual validator indices.', calls: ['get_ptc'], params: 'state, payload_attestation', file: 'beacon-chain.md' },
+  { name: 'is_valid_indexed_payload_attestation', type: 'new', category: 'ptc', desc: 'Validates an indexed payload attestation: checks indices are non-empty, sorted, and BLS signature is valid.', calls: [], params: 'state, attestation', file: 'beacon-chain.md' },
+  { name: 'compute_balance_weighted_selection', type: 'new', category: 'ptc', desc: 'Probabilistic balance-weighted sampling of validators. Used for PTC and sync committee selection.', calls: [], params: 'state, indices, seed, size, shuffle_indices', file: 'beacon-chain.md' },
+  { name: 'process_ptc_window', type: 'new', category: 'epoch', desc: 'Shifts PTC window forward by one epoch. Computes new PTC assignments for the next lookahead epoch.', calls: ['compute_ptc'], params: 'state', file: 'beacon-chain.md' },
+
+  // NEW/MODIFIED - Payments
+  { name: 'process_builder_pending_payments', type: 'new', category: 'payment', desc: 'At epoch boundary: checks payment weight vs quorum threshold. If quorum met, moves payment to builder_pending_withdrawals.', calls: [], params: 'state', file: 'beacon-chain.md' },
+
+  // MODIFIED - Withdrawals
+  { name: 'process_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Handles both validator and builder withdrawals. Skips if parent block is empty. Gets expected withdrawals and applies them.', calls: ['is_parent_block_full','get_expected_withdrawals','apply_withdrawals'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'get_expected_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Computes all expected withdrawals: builder direct, validator partial, builder sweep, validator sweep.', calls: ['get_builder_withdrawals','get_builders_sweep_withdrawals'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'get_builder_withdrawals', type: 'new', category: 'withdrawal', desc: 'Processes builder pending withdrawals (FIFO). Limited by MAX_WITHDRAWALS_PER_PAYLOAD - 1.', calls: [], params: 'state, withdrawal_index, prior_withdrawals', file: 'beacon-chain.md' },
+  { name: 'get_builders_sweep_withdrawals', type: 'new', category: 'withdrawal', desc: 'Sweep-style withdrawals from builders whose withdrawable_epoch has passed. Rotates through builder list for fairness.', calls: [], params: 'state, withdrawal_index, prior_withdrawals', file: 'beacon-chain.md' },
+  { name: 'apply_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Applies withdrawal list. Now handles both builder indices (decreases builder balance) and validator indices.', calls: ['is_builder_index'], params: 'state, withdrawals', file: 'beacon-chain.md' },
+  { name: 'is_parent_block_full', type: 'new', category: 'withdrawal', desc: 'Returns true if the latest execution payload bid block_hash matches the latest_block_hash (i.e., payload was delivered).', calls: [], params: 'state', file: 'beacon-chain.md' },
+
+  // MODIFIED - Attestation
+  { name: 'process_attestation', type: 'modified', category: 'attestation', desc: 'Now tracks weights for pending builder payments. Same-slot attestations contribute to PTC quorum weight using effective balance.', calls: ['is_attestation_same_slot'], params: 'state, attestation', file: 'beacon-chain.md' },
+  { name: 'is_attestation_same_slot', type: 'new', category: 'attestation', desc: 'Checks if attestation is for the slot where the block was proposed (not a historical slot).', calls: [], params: 'state, data', file: 'beacon-chain.md' },
+
+  // MODIFIED - Deposits
+  { name: 'process_deposit_request', type: 'modified', category: 'deposit', desc: 'Distinguishes builder vs validator deposits. Builder deposits (BUILDER_WITHDRAWAL_PREFIX) applied immediately; validator deposits queued.', calls: ['apply_deposit_for_builder','apply_deposit'], params: 'state, deposit_request', file: 'beacon-chain.md' },
+
+  // MODIFIED - Exits
+  { name: 'process_voluntary_exit', type: 'modified', category: 'exit', desc: 'Now handles both builder and validator exits. Builders must have no pending withdrawals before exiting.', calls: ['is_builder_index','initiate_builder_exit'], params: 'state, signed_voluntary_exit', file: 'beacon-chain.md' },
+
+  // Index helpers
+  { name: 'is_builder_index', type: 'new', category: 'helper', desc: 'Checks if a ValidatorIndex has the BUILDER_INDEX_FLAG (2^40) set, indicating it encodes a builder index.', calls: [], params: 'validator_index', file: 'beacon-chain.md' },
+  { name: 'convert_builder_index_to_validator_index', type: 'new', category: 'helper', desc: 'Converts a BuilderIndex to ValidatorIndex by OR-ing with BUILDER_INDEX_FLAG.', calls: [], params: 'builder_index', file: 'beacon-chain.md' },
+  { name: 'convert_validator_index_to_builder_index', type: 'new', category: 'helper', desc: 'Converts a ValidatorIndex back to BuilderIndex by AND-ing with NOT BUILDER_INDEX_FLAG.', calls: [], params: 'validator_index', file: 'beacon-chain.md' },
+  { name: 'is_builder_withdrawal_credential', type: 'new', category: 'helper', desc: 'Checks if withdrawal_credentials starts with BUILDER_WITHDRAWAL_PREFIX (0x03).', calls: [], params: 'withdrawal_credentials', file: 'beacon-chain.md' },
+
+  // Fork
+  { name: 'upgrade_to_gloas', type: 'new', category: 'fork', desc: 'Migrates state from Fulu to Gloas. Removes execution_payload_header, adds builder registry, PTC window, payment queues, and all new fields.', calls: ['initialize_ptc_window','onboard_builders_from_pending_deposits'], params: 'pre: fulu.BeaconState', file: 'fork.md' },
+  { name: 'initialize_ptc_window', type: 'new', category: 'fork', desc: 'Initializes the PTC window cache at fork time with PTC assignments for the current and lookahead epochs.', calls: ['compute_ptc'], params: 'state', file: 'fork.md' },
+  { name: 'onboard_builders_from_pending_deposits', type: 'new', category: 'fork', desc: 'At fork activation, processes any pending deposits with builder credentials and creates builder registry entries.', calls: ['apply_deposit_for_builder'], params: 'state', file: 'fork.md' },
+
+  // Fork choice
+  { name: 'on_block', type: 'modified', category: 'forkchoice', desc: 'Fork choice on_block handler. Now tracks payload availability and status per block in the fork choice store.', calls: [], params: 'store, signed_block', file: 'fork-choice.md' },
+  { name: 'on_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Handles execution payload envelope arrival. Updates payload status from PENDING to FULL in fork choice.', calls: [], params: 'store, envelope', file: 'fork-choice.md' },
+  { name: 'on_payload_attestation_message', type: 'new', category: 'forkchoice', desc: 'Processes PTC attestation messages about payload timeliness. Tracks per-payload-root availability votes.', calls: [], params: 'store, message', file: 'fork-choice.md' },
+  { name: 'get_head', type: 'modified', category: 'forkchoice', desc: 'Modified to weight blocks by payload status. Blocks with full payloads are preferred in the canonical chain selection.', calls: [], params: 'store', file: 'fork-choice.md' },
+  { name: 'update_latest_messages', type: 'modified', category: 'forkchoice', desc: 'Now tracks attestations per-slot instead of per-epoch. Includes payload_present boolean in LatestMessage.', calls: [], params: 'store, attesting_indices, ...', file: 'fork-choice.md' },
+
+  // Other
+  { name: 'process_randao', type: 'core', category: 'block', desc: 'Processes RANDAO reveal from block body. Mixes in new randomness for validator shuffling.', calls: [], params: 'state, body', file: 'beacon-chain.md' },
+  { name: 'process_eth1_data', type: 'core', category: 'block', desc: 'Processes Eth1 data votes from the block body.', calls: [], params: 'state, body', file: 'beacon-chain.md' },
+  { name: 'process_sync_aggregate', type: 'core', category: 'block', desc: 'Processes sync committee aggregate signature and distributes rewards.', calls: [], params: 'state, sync_aggregate', file: 'beacon-chain.md' },
+  { name: 'get_payload_attestation_due_ms', type: 'new', category: 'ptc', desc: 'Returns deadline for PTC members to attest to payload timeliness: 75% of slot duration (9 seconds into 12-second slot).', calls: [], params: 'epoch', file: 'validator.md' },
+];
+
+const BLOCK_STEPS = [
+  {
+    title: 'Process Block Header',
+    desc: 'Validates the block header: correct slot, valid proposer, matching parent root. This is the entry gate - an invalid header means the block is rejected immediately.',
+    functions: [{ name: 'process_block_header', type: 'core' }],
+    detail: 'Checks: slot > state.slot, proposer_index is valid, parent_root == hash(state.latest_block_header), state_root placeholder set.'
+  },
+  {
+    title: 'Process Withdrawals',
+    desc: 'Handles withdrawals for both validators AND builders. Skips entirely if the parent block had no payload (empty block). Processes builder pending withdrawals, then validator partials, then builder sweep, then validator sweep.',
+    functions: [
+      { name: 'process_withdrawals', type: 'modified' },
+      { name: 'is_parent_block_full', type: 'new' },
+      { name: 'get_expected_withdrawals', type: 'modified' },
+      { name: 'get_builder_withdrawals', type: 'new' },
+      { name: 'get_builders_sweep_withdrawals', type: 'new' },
+      { name: 'apply_withdrawals', type: 'modified' },
+    ],
+    detail: 'Withdrawal order: 1) Builder pending withdrawals (FIFO), 2) Validator partial withdrawals, 3) Builder sweep (rotating), 4) Validator sweep (rotating). Max per payload limited.'
+  },
+  {
+    title: 'Process Execution Payload Bid',
+    desc: 'The core Gloas innovation. Instead of including a full execution payload, the proposer includes a signed bid from a builder. The bid is verified and a pending payment is recorded.',
+    functions: [
+      { name: 'process_execution_payload_bid', type: 'new' },
+      { name: 'is_active_builder', type: 'new' },
+      { name: 'can_builder_cover_bid', type: 'new' },
+    ],
+    detail: 'Verification: builder active, balance covers bid, valid BLS signature, blob count valid, slot matches, parent hash matches, prev_randao matches. On success: records BuilderPendingPayment.'
+  },
+  {
+    title: 'Process RANDAO',
+    desc: 'Mixes in the proposer\'s RANDAO reveal to accumulate randomness. This randomness is used for validator shuffling and PTC selection.',
+    functions: [{ name: 'process_randao', type: 'core' }],
+    detail: 'Proposer signs the epoch number. The reveal is XOR-ed into state.randao_mixes. Critical for unpredictable committee selection.'
+  },
+  {
+    title: 'Process Eth1 Data',
+    desc: 'Processes the Eth1 data vote from the block body. Used for tracking the execution layer chain.',
+    functions: [{ name: 'process_eth1_data', type: 'core' }],
+    detail: 'Block body includes an Eth1Data vote (deposit root, count, block hash). When a majority agree, it becomes canonical.'
+  },
+  {
+    title: 'Process Operations',
+    desc: 'Processes all block body operations: slashings, attestations (modified for payload tracking), deposits (now handling builder deposits), exits (now handling builder exits), and the new payload attestations.',
+    functions: [
+      { name: 'process_operations', type: 'modified' },
+      { name: 'process_attestation', type: 'modified' },
+      { name: 'process_payload_attestation', type: 'new' },
+      { name: 'process_deposit_request', type: 'modified' },
+      { name: 'process_voluntary_exit', type: 'modified' },
+    ],
+    detail: 'New in Gloas: process_payload_attestation validates PTC votes on payload timeliness. Attestations now track payment weight. Deposits distinguish builder vs validator.'
+  },
+  {
+    title: 'Process Sync Aggregate',
+    desc: 'Processes the sync committee aggregate signature and rewards participating validators.',
+    functions: [{ name: 'process_sync_aggregate', type: 'core' }],
+    detail: 'Sync committee of 512 validators sign the block. Participating validators receive rewards, non-participants receive penalties.'
+  },
+  {
+    title: 'Epoch Boundary (if last slot)',
+    desc: 'At the epoch boundary, Gloas adds two new processing steps: finalizing builder pending payments based on PTC quorum, and shifting the PTC window forward.',
+    functions: [
+      { name: 'process_epoch', type: 'modified' },
+      { name: 'process_builder_pending_payments', type: 'new' },
+      { name: 'process_ptc_window', type: 'new' },
+    ],
+    detail: 'Payment finalization: if payment_weight >= 60% of total active balance for the slot, payment moves to builder_pending_withdrawals. PTC window shifts and new assignments are cached.'
+  }
+];
+
+const SLOT_EVENTS = [
+  { time: '0s', event: 'Proposer publishes beacon block with signed execution payload bid', actor: 'proposer', detail: 'The proposer has selected a bid from a builder. The block body contains signed_execution_payload_bid instead of a full execution payload. This triggers process_block() on receiving nodes.', fns: ['process_block', 'process_execution_payload_bid'] },
+  { time: '0-1s', event: 'Block propagates through gossip network', actor: 'proposer', detail: 'The beacon block is gossiped via the beacon_block topic on the P2P network. Validators begin verifying the block header and bid validity.', fns: [] },
+  { time: '1-2s', event: 'Builder publishes execution payload envelope', actor: 'builder', detail: 'The builder whose bid was included delivers the actual execution payload as a separate message. This includes all transactions, state root, and receipt root.', fns: ['on_execution_payload_envelope'] },
+  { time: '2-4s', event: 'Execution payload propagates and is validated', actor: 'builder', detail: 'Nodes receive the payload envelope and validate it against the bid (block_hash must match). Payload status transitions from PENDING to FULL in fork choice.', fns: [] },
+  { time: '4s', event: 'Attesters cast votes (1/3 of slot)', actor: 'attester', detail: 'Committee attesters vote on the head of the chain. Their attestations now include a signal about payload availability, which contributes to the payment weight for the builder.', fns: ['process_attestation', 'is_attestation_same_slot'] },
+  { time: '4-8s', event: 'Attestation aggregation', actor: 'attester', detail: 'Attestations are aggregated by aggregators in each committee. The aggregated attestations will be included in the next block.', fns: [] },
+  { time: '9s', event: 'PTC attestation deadline (75% of slot)', actor: 'ptc', detail: 'The 512 PTC members must attest to payload timeliness by this deadline. They sign whether the payload was present, absent, or withheld.', fns: ['get_payload_attestation_due_ms', 'compute_ptc'] },
+  { time: '9-12s', event: 'PTC attestations propagate', actor: 'ptc', detail: 'PTC attestation messages are gossiped. These are processed by on_payload_attestation_message in fork choice, tracking per-payload availability votes.', fns: ['on_payload_attestation_message', 'process_payload_attestation'] },
+  { time: '12s', event: 'Next slot begins', actor: 'proposer', detail: 'The next slot starts. The next proposer builds a block that includes the previous slot\'s payload attestations, which will be processed by process_payload_attestation.', fns: ['process_slot'] },
+];
+
+const STATE_FIELDS = [
+  { name: 'genesis_time', type: 'uint64', status: 'existing', desc: 'Unix timestamp of genesis.' },
+  { name: 'genesis_validators_root', type: 'Root', status: 'existing', desc: 'Merkle root of the genesis validator set.' },
+  { name: 'slot', type: 'Slot', status: 'existing', desc: 'Current slot number.' },
+  { name: 'fork', type: 'Fork', status: 'existing', desc: 'Current fork data (version, epoch).' },
+  { name: 'latest_block_header', type: 'BeaconBlockHeader', status: 'existing', desc: 'Most recent block header.' },
+  { name: 'block_roots', type: 'Vector[Root]', status: 'existing', desc: 'Historical block roots (ring buffer).' },
+  { name: 'state_roots', type: 'Vector[Root]', status: 'existing', desc: 'Historical state roots (ring buffer).' },
+  { name: 'eth1_data', type: 'Eth1Data', status: 'existing', desc: 'Latest Eth1 data.' },
+  { name: 'validators', type: 'List[Validator]', status: 'existing', desc: 'Registry of all validators.' },
+  { name: 'balances', type: 'List[Gwei]', status: 'existing', desc: 'Validator balances.' },
+  { name: 'randao_mixes', type: 'Vector[Bytes32]', status: 'existing', desc: 'RANDAO accumulator (ring buffer).' },
+  { name: 'slashings', type: 'Vector[Gwei]', status: 'existing', desc: 'Per-epoch slashing totals.' },
+  { name: 'justification_bits', type: 'Bitvector[4]', status: 'existing', desc: 'Justification status of last 4 epochs.' },
+  { name: 'previous_justified_checkpoint', type: 'Checkpoint', status: 'existing', desc: 'Previous justified checkpoint.' },
+  { name: 'current_justified_checkpoint', type: 'Checkpoint', status: 'existing', desc: 'Current justified checkpoint.' },
+  { name: 'finalized_checkpoint', type: 'Checkpoint', status: 'existing', desc: 'Latest finalized checkpoint.' },
+  // Gloas new fields
+  { name: 'builders', type: 'List[Builder, BUILDER_REGISTRY_LIMIT]', status: 'new', desc: 'On-chain registry of builders. Each builder has pubkey, version, execution_address, balance, deposit_epoch, withdrawable_epoch. Up to 2^40 builders.' },
+  { name: 'next_withdrawal_builder_index', type: 'BuilderIndex', status: 'new', desc: 'Current position in the builder sweep withdrawal rotation. Incremented as builders are processed.' },
+  { name: 'execution_payload_availability', type: 'Vector[uint8, SLOTS_PER_HISTORICAL_ROOT]', status: 'new', desc: 'Tracks payload status (available/unavailable) per slot. Reset each slot in process_slot. Used by is_parent_block_full.' },
+  { name: 'builder_pending_payments', type: 'Vector[BuilderPendingPayment, 2*SLOTS_PER_EPOCH]', status: 'new', desc: 'Pending payments from proposers to builders. Indexed by slot within a 2-epoch window. Finalized at epoch boundary if PTC quorum met.' },
+  { name: 'builder_pending_withdrawals', type: 'List[BuilderPendingWithdrawal]', status: 'new', desc: 'Queue of confirmed builder withdrawals waiting to be processed. Filled from finalized payments and builder exits.' },
+  { name: 'latest_execution_payload_bid', type: 'ExecutionPayloadBid', status: 'new', desc: 'The most recent execution payload bid. Replaces latest_execution_payload_header. Contains block_hash, builder_index, value, blob commitments.' },
+  { name: 'payload_expected_withdrawals', type: 'List[Withdrawal]', status: 'new', desc: 'Expected withdrawals for the current execution payload. Used to validate payload contents.' },
+  { name: 'ptc_window', type: 'Vector[List[ValidatorIndex]]', status: 'new', desc: 'Cached PTC assignments for current and lookahead epochs. Shifted forward each epoch by process_ptc_window.' },
+  { name: 'latest_block_hash', type: 'Hash32', status: 'new', desc: 'Execution layer block hash of the latest delivered payload. Used by is_parent_block_full to check payload delivery.' },
+  // Removed
+  { name: 'latest_execution_payload_header', type: 'REMOVED', status: 'modified', desc: 'REMOVED in Gloas. Replaced by latest_execution_payload_bid. No longer needed since full payloads are not part of the beacon block.' },
+];
+
+const CALL_GRAPHS = {
+  block: {
+    root: 'process_block',
+    nodes: {
+      'process_block': { x: 400, y: 30, level: 'root' },
+      'process_block_header': { x: 60, y: 120, level: 'l1' },
+      'process_withdrawals': { x: 200, y: 120, level: 'l1' },
+      'process_execution_payload_bid': { x: 400, y: 120, level: 'l1' },
+      'process_randao': { x: 600, y: 120, level: 'l1' },
+      'process_eth1_data': { x: 730, y: 120, level: 'l1' },
+      'process_operations': { x: 250, y: 230, level: 'l1' },
+      'process_sync_aggregate': { x: 830, y: 120, level: 'l1' },
+      'is_parent_block_full': { x: 80, y: 220, level: 'l2' },
+      'get_expected_withdrawals': { x: 80, y: 290, level: 'l2' },
+      'apply_withdrawals': { x: 80, y: 360, level: 'l3' },
+      'is_active_builder': { x: 380, y: 220, level: 'l2' },
+      'can_builder_cover_bid': { x: 530, y: 220, level: 'l2' },
+      'process_attestation': { x: 230, y: 330, level: 'l2' },
+      'process_payload_attestation': { x: 420, y: 330, level: 'l2' },
+      'process_deposit_request': { x: 600, y: 330, level: 'l2' },
+      'process_voluntary_exit': { x: 770, y: 330, level: 'l2' },
+      'get_builder_withdrawals': { x: 30, y: 430, level: 'l3' },
+      'get_builders_sweep_withdrawals': { x: 200, y: 430, level: 'l3' },
+      'is_attestation_same_slot': { x: 230, y: 420, level: 'l3' },
+      'get_indexed_payload_attestation': { x: 420, y: 420, level: 'l3' },
+    },
+    edges: [
+      ['process_block','process_block_header'],
+      ['process_block','process_withdrawals'],
+      ['process_block','process_execution_payload_bid'],
+      ['process_block','process_randao'],
+      ['process_block','process_eth1_data'],
+      ['process_block','process_operations'],
+      ['process_block','process_sync_aggregate'],
+      ['process_withdrawals','is_parent_block_full'],
+      ['process_withdrawals','get_expected_withdrawals'],
+      ['process_withdrawals','apply_withdrawals'],
+      ['process_execution_payload_bid','is_active_builder'],
+      ['process_execution_payload_bid','can_builder_cover_bid'],
+      ['process_operations','process_attestation'],
+      ['process_operations','process_payload_attestation'],
+      ['process_operations','process_deposit_request'],
+      ['process_operations','process_voluntary_exit'],
+      ['get_expected_withdrawals','get_builder_withdrawals'],
+      ['get_expected_withdrawals','get_builders_sweep_withdrawals'],
+      ['process_attestation','is_attestation_same_slot'],
+      ['process_payload_attestation','get_indexed_payload_attestation'],
+    ]
+  },
+  epoch: {
+    root: 'process_epoch',
+    nodes: {
+      'process_epoch': { x: 400, y: 30, level: 'root' },
+      'process_justification_and_finalization': { x: 60, y: 130, level: 'l1' },
+      'process_rewards_and_penalties': { x: 260, y: 130, level: 'l1' },
+      'process_registry_updates': { x: 430, y: 130, level: 'l1' },
+      'process_slashings': { x: 590, y: 130, level: 'l1' },
+      'process_effective_balance_updates': { x: 760, y: 130, level: 'l1' },
+      'process_builder_pending_payments': { x: 200, y: 250, level: 'l2' },
+      'process_ptc_window': { x: 500, y: 250, level: 'l2' },
+      'compute_ptc': { x: 500, y: 350, level: 'l3' },
+      'compute_balance_weighted_selection': { x: 500, y: 440, level: 'l3' },
+    },
+    edges: [
+      ['process_epoch','process_justification_and_finalization'],
+      ['process_epoch','process_rewards_and_penalties'],
+      ['process_epoch','process_registry_updates'],
+      ['process_epoch','process_slashings'],
+      ['process_epoch','process_effective_balance_updates'],
+      ['process_epoch','process_builder_pending_payments'],
+      ['process_epoch','process_ptc_window'],
+      ['process_ptc_window','compute_ptc'],
+      ['compute_ptc','compute_balance_weighted_selection'],
+    ]
+  },
+  withdrawals: {
+    root: 'process_withdrawals',
+    nodes: {
+      'process_withdrawals': { x: 350, y: 30, level: 'root' },
+      'is_parent_block_full': { x: 120, y: 130, level: 'l1' },
+      'get_expected_withdrawals': { x: 350, y: 130, level: 'l1' },
+      'apply_withdrawals': { x: 580, y: 130, level: 'l1' },
+      'get_builder_withdrawals': { x: 150, y: 250, level: 'l2' },
+      'get_builders_sweep_withdrawals': { x: 400, y: 250, level: 'l2' },
+      'is_builder_index': { x: 580, y: 250, level: 'l2' },
+    },
+    edges: [
+      ['process_withdrawals','is_parent_block_full'],
+      ['process_withdrawals','get_expected_withdrawals'],
+      ['process_withdrawals','apply_withdrawals'],
+      ['get_expected_withdrawals','get_builder_withdrawals'],
+      ['get_expected_withdrawals','get_builders_sweep_withdrawals'],
+      ['apply_withdrawals','is_builder_index'],
+    ]
+  },
+  fork: {
+    root: 'upgrade_to_gloas',
+    nodes: {
+      'upgrade_to_gloas': { x: 350, y: 30, level: 'root' },
+      'initialize_ptc_window': { x: 200, y: 150, level: 'l1' },
+      'onboard_builders_from_pending_deposits': { x: 500, y: 150, level: 'l1' },
+      'compute_ptc': { x: 200, y: 270, level: 'l2' },
+      'apply_deposit_for_builder': { x: 500, y: 270, level: 'l2' },
+      'compute_balance_weighted_selection': { x: 100, y: 380, level: 'l3' },
+      'add_builder_to_registry': { x: 500, y: 380, level: 'l3' },
+      'get_index_for_new_builder': { x: 500, y: 470, level: 'l3' },
+    },
+    edges: [
+      ['upgrade_to_gloas','initialize_ptc_window'],
+      ['upgrade_to_gloas','onboard_builders_from_pending_deposits'],
+      ['initialize_ptc_window','compute_ptc'],
+      ['onboard_builders_from_pending_deposits','apply_deposit_for_builder'],
+      ['compute_ptc','compute_balance_weighted_selection'],
+      ['apply_deposit_for_builder','add_builder_to_registry'],
+      ['add_builder_to_registry','get_index_for_new_builder'],
+    ]
+  }
+};
+
+
+// ===================== RENDERING =====================
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-' + tab.dataset.view).classList.add('active');
+  });
+});
+
+// Block lifecycle
+function renderBlockTimeline() {
+  const steps = document.querySelectorAll('#block-timeline .tl-step');
+  steps.forEach(step => {
+    step.addEventListener('click', () => {
+      const idx = parseInt(step.dataset.step);
+      steps.forEach((s, i) => {
+        s.classList.remove('active');
+        if (i < idx) s.classList.add('completed');
+        else s.classList.remove('completed');
+      });
+      step.classList.add('active');
+      renderBlockDetail(idx);
+    });
+  });
+  renderBlockDetail(0);
+}
+
+function renderBlockDetail(idx) {
+  const s = BLOCK_STEPS[idx];
+  const panel = document.getElementById('block-detail');
+  panel.innerHTML = `
+    <h3>${s.title}</h3>
+    <p style="color:var(--text2); margin-bottom:12px; line-height:1.5;">${s.desc}</p>
+    <p style="font-size:12px; color:var(--text2); margin-bottom:16px; padding:10px; background:var(--bg); border-radius:8px; border-left:3px solid var(--accent);">${s.detail}</p>
+    <h4 style="font-size:13px; color:var(--text2); margin-bottom:8px;">Functions involved:</h4>
+    <div class="fn-list">
+      ${s.functions.map(f => `<span class="fn-tag ${f.type}" onclick="showFnModal('${f.name}')">${f.name}</span>`).join('')}
+    </div>
+  `;
+}
+
+// Slot timeline
+function renderSlotTimeline() {
+  const container = document.getElementById('slot-timeline-diagram');
+  container.innerHTML = SLOT_EVENTS.map((e, i) => `
+    <div class="slot-row" data-idx="${i}" onclick="showSlotDetail(${i})">
+      <div class="slot-time">${e.time}</div>
+      <div class="slot-event">${e.event}</div>
+      <div class="slot-actor actor-${e.actor}">${e.actor}</div>
+    </div>
+  `).join('');
+}
+
+function showSlotDetail(idx) {
+  const e = SLOT_EVENTS[idx];
+  document.querySelectorAll('.slot-row').forEach(r => r.classList.remove('active'));
+  document.querySelector(`.slot-row[data-idx="${idx}"]`).classList.add('active');
+  document.getElementById('slot-detail').innerHTML = `
+    <h3>${e.event}</h3>
+    <p style="color:var(--text2); margin-bottom:4px; font-size:12px;">Time: <strong>${e.time}</strong> into slot | Actor: <strong style="text-transform:uppercase;">${e.actor}</strong></p>
+    <p style="color:var(--text2); margin-top:12px; line-height:1.6;">${e.detail}</p>
+    ${e.fns.length ? `
+      <div style="margin-top:16px;">
+        <h4 style="font-size:13px; color:var(--text2); margin-bottom:8px;">Functions:</h4>
+        <div class="fn-list">
+          ${e.fns.map(f => {
+            const fn = FUNCTIONS.find(ff => ff.name === f);
+            return `<span class="fn-tag ${fn ? fn.type : 'core'}" onclick="showFnModal('${f}')">${f}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+// Call graph
+function renderCallGraph(graphKey) {
+  const graph = CALL_GRAPHS[graphKey];
+  const container = document.getElementById('call-graph-container');
+  const svg = document.getElementById('cg-svg');
+
+  // Nodes
+  let nodesHtml = '';
+  for (const [name, pos] of Object.entries(graph.nodes)) {
+    const fn = FUNCTIONS.find(f => f.name === name);
+    const typeClass = fn ? fn.type : 'core';
+    nodesHtml += `<div class="cg-node ${pos.level}" style="left:${pos.x}px; top:${pos.y}px;" onclick="showFnModal('${name}')" data-node="${name}">${name}</div>`;
+  }
+  container.innerHTML = nodesHtml;
+
+  // Lines - draw after nodes are rendered
+  requestAnimationFrame(() => {
+    const containerRect = container.getBoundingClientRect();
+    let linesHtml = '';
+    for (const [from, to] of graph.edges) {
+      const fromEl = container.querySelector(`[data-node="${from}"]`);
+      const toEl = container.querySelector(`[data-node="${to}"]`);
+      if (!fromEl || !toEl) continue;
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+      const x1 = fromRect.left + fromRect.width/2 - containerRect.left;
+      const y1 = fromRect.top + fromRect.height - containerRect.top;
+      const x2 = toRect.left + toRect.width/2 - containerRect.left;
+      const y2 = toRect.top - containerRect.top;
+      linesHtml += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+    }
+    svg.innerHTML = linesHtml;
+    svg.style.width = container.scrollWidth + 'px';
+    svg.style.height = container.scrollHeight + 'px';
+  });
+}
+
+document.querySelectorAll('[data-graph]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-graph]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderCallGraph(btn.dataset.graph);
+  });
+});
+
+// All functions
+function renderFunctions(filter = 'all', search = '') {
+  const grid = document.getElementById('fn-grid');
+  let fns = FUNCTIONS;
+  if (filter !== 'all') fns = fns.filter(f => f.type === filter);
+  if (search) {
+    const s = search.toLowerCase();
+    fns = fns.filter(f => f.name.toLowerCase().includes(s) || f.desc.toLowerCase().includes(s) || f.category.toLowerCase().includes(s));
+  }
+  grid.innerHTML = fns.map(f => `
+    <div class="fn-card" onclick="showFnModal('${f.name}')">
+      <div class="fn-badge badge-${f.type}">${f.type}</div>
+      <div class="fn-name">${f.name}</div>
+      <div class="fn-desc">${f.desc}</div>
+    </div>
+  `).join('');
+}
+
+document.querySelectorAll('#fn-filters .filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#fn-filters .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderFunctions(btn.dataset.filter, document.getElementById('fn-search').value);
+  });
+});
+
+document.getElementById('fn-search').addEventListener('input', (e) => {
+  const activeFilter = document.querySelector('#fn-filters .filter-btn.active').dataset.filter;
+  renderFunctions(activeFilter, e.target.value);
+});
+
+// State fields
+function renderStateFields() {
+  const container = document.getElementById('state-fields');
+  container.innerHTML = STATE_FIELDS.map((f, i) => `
+    <div class="state-field" data-idx="${i}" onclick="showStateDetail(${i})">
+      <span class="sf-badge ${f.status}"></span>
+      <span class="sf-name">${f.name}</span>
+      <div class="sf-type" style="margin-left:14px;">${f.type}</div>
+    </div>
+  `).join('');
+}
+
+function showStateDetail(idx) {
+  const f = STATE_FIELDS[idx];
+  document.querySelectorAll('.state-field').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.state-field[data-idx="${idx}"]`).classList.add('active');
+  const statusLabel = f.status === 'new' ? '<span style="color:var(--green); font-weight:600;">NEW in Gloas</span>' :
+                      f.status === 'modified' ? '<span style="color:var(--yellow); font-weight:600;">MODIFIED in Gloas</span>' :
+                      '<span style="color:var(--text2);">Inherited</span>';
+  document.getElementById('state-detail').innerHTML = `
+    <h3 style="font-family:monospace;">${f.name}</h3>
+    <p style="font-size:13px; margin-bottom:8px;">${statusLabel}</p>
+    <p style="font-size:13px; color:var(--cyan); font-family:monospace; margin-bottom:16px;">${f.type}</p>
+    <p style="color:var(--text2); line-height:1.6;">${f.desc}</p>
+    ${f.status === 'new' ? `<p style="margin-top:12px; padding:10px; background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3); border-radius:8px; font-size:12px; color:var(--green);">This field is added during upgrade_to_gloas fork transition.</p>` : ''}
+  `;
+}
+
+// Epoch view
+let epochState = [];
+let currentSlotAnim = -1;
+let animInterval = null;
+
+function initEpoch() {
+  epochState = Array.from({length: 32}, () => {
+    const r = Math.random();
+    return r < 0.7 ? 'full' : r < 0.85 ? 'pending' : 'empty';
+  });
+  renderEpochGrid();
+}
+
+function renderEpochGrid() {
+  const grid = document.getElementById('epoch-grid');
+  grid.innerHTML = epochState.map((s, i) => `
+    <div class="slot-cell ${s} ${i === currentSlotAnim ? 'current' : ''}" data-slot="${i}" onclick="showEpochSlotDetail(${i})">
+      ${i}
+    </div>
+  `).join('');
+}
+
+function showEpochSlotDetail(idx) {
+  const status = epochState[idx];
+  const statusText = status === 'full' ? 'Full payload delivered' : status === 'pending' ? 'Payload pending' : 'Empty / Missed';
+  const statusColor = status === 'full' ? 'var(--green)' : status === 'pending' ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('epoch-detail').innerHTML = `
+    <h3>Slot ${idx}</h3>
+    <p style="color:${statusColor}; font-weight:600; margin-bottom:8px;">${statusText}</p>
+    <p style="color:var(--text2); line-height:1.6;">
+      ${status === 'full' ? 'The builder delivered the execution payload on time. PTC attested to availability. The builder pending payment will be honored at epoch boundary if quorum is met.' :
+        status === 'pending' ? 'The payload was delivered but PTC quorum has not yet been reached. Payment status is uncertain until more attestations arrive.' :
+        'The builder failed to deliver the execution payload. The block is empty (no execution). process_withdrawals will skip on the next block. Builder does not receive payment.'}
+    </p>
+    <div style="margin-top:12px;">
+      <h4 style="font-size:13px; color:var(--text2); margin-bottom:8px;">Functions executed:</h4>
+      <div class="fn-list">
+        <span class="fn-tag core" onclick="showFnModal('process_block')">process_block</span>
+        ${status === 'full' ? '<span class="fn-tag new" onclick="showFnModal(\'on_execution_payload_envelope\')">on_execution_payload_envelope</span>' : ''}
+        <span class="fn-tag new" onclick="showFnModal('process_execution_payload_bid')">process_execution_payload_bid</span>
+        ${idx === 31 ? '<span class="fn-tag new" onclick="showFnModal(\'process_builder_pending_payments\')">process_builder_pending_payments</span><span class="fn-tag new" onclick="showFnModal(\'process_ptc_window\')">process_ptc_window</span>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+document.getElementById('epoch-animate').addEventListener('click', () => {
+  if (animInterval) { clearInterval(animInterval); animInterval = null; currentSlotAnim = -1; renderEpochGrid(); return; }
+  currentSlotAnim = 0;
+  renderEpochGrid();
+  animInterval = setInterval(() => {
+    currentSlotAnim++;
+    if (currentSlotAnim >= 32) { clearInterval(animInterval); animInterval = null; currentSlotAnim = -1; }
+    renderEpochGrid();
+  }, 400);
+});
+
+document.getElementById('epoch-prev').addEventListener('click', () => { initEpoch(); });
+document.getElementById('epoch-next').addEventListener('click', () => { initEpoch(); });
+
+// Modal
+function showFnModal(name) {
+  const fn = FUNCTIONS.find(f => f.name === name);
+  if (!fn) return;
+  const overlay = document.getElementById('modal-overlay');
+  const body = document.getElementById('modal-body');
+
+  const calledBy = FUNCTIONS.filter(f => f.calls && f.calls.includes(name)).map(f => f.name);
+
+  body.innerHTML = `
+    <div class="fn-badge badge-${fn.type}" style="margin-bottom:12px;">${fn.type}${fn.type === 'new' ? ' in Gloas' : fn.type === 'modified' ? ' in Gloas' : ''}</div>
+    <h3 style="font-family:monospace; font-size:20px;">${fn.name}</h3>
+    <div class="modal-subtitle">Category: ${fn.category} | File: specs/gloas/${fn.file}</div>
+    <p style="color:var(--text2); line-height:1.6; margin-bottom:16px;">${fn.desc}</p>
+    <pre><span class="kw">def</span> <span class="fn">${fn.name}</span>(${fn.params}):</pre>
+    ${fn.calls && fn.calls.length ? `
+      <div class="calls-section">
+        <h4>Calls:</h4>
+        <div class="fn-list">
+          ${fn.calls.map(c => {
+            const cf = FUNCTIONS.find(f => f.name === c);
+            return `<span class="fn-tag ${cf ? cf.type : 'core'}" onclick="showFnModal('${c}')">${c}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+    ${calledBy.length ? `
+      <div class="calls-section">
+        <h4>Called by:</h4>
+        <div class="fn-list">
+          ${calledBy.map(c => {
+            const cf = FUNCTIONS.find(f => f.name === c);
+            return `<span class="fn-tag ${cf ? cf.type : 'core'}" onclick="showFnModal('${c}')">${c}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+  overlay.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+// Particle background
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initParticles() {
+  resizeCanvas();
+  particles = Array.from({length: 50}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    r: Math.random() * 2 + 0.5,
+    alpha: Math.random() * 0.3 + 0.1,
+  }));
+}
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height;
+    if (p.y > canvas.height) p.y = 0;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(99, 102, 241, ${p.alpha})`;
+    ctx.fill();
+  }
+  // Draw connections
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 150) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(99, 102, 241, ${0.05 * (1 - dist/150)})`;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawParticles);
+}
+
+// Init
+window.addEventListener('resize', resizeCanvas);
+initParticles();
+drawParticles();
+renderBlockTimeline();
+renderSlotTimeline();
+renderCallGraph('block');
+renderFunctions();
+renderStateFields();
+initEpoch();
+</script>
+</body>
+</html>
