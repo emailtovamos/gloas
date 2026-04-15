@@ -364,6 +364,35 @@
   .bl-pay-desc code { background: var(--bg3); padding: 1px 4px; border-radius: 3px; font-size: 10px; }
   .bl-pay-arrow { color: var(--text2); font-size: 20px; padding-top: 8px; flex-shrink: 0; }
 
+  /* ===== SIMPLIFIED STORY LANES ===== */
+  .story-lanes { margin-bottom: 24px; }
+  .lane-headers { display: grid; grid-template-columns: 1fr 2fr 2fr 2fr; gap: 1px; margin-bottom: 2px; }
+  .lane-label { padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; text-align: center; }
+  .story-step { margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg2); overflow: hidden; }
+  .story-step-header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer; transition: background .15s; }
+  .story-step-header:hover { background: rgba(99,102,241,.03); }
+  .story-num { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .story-title { font-weight: 700; font-size: 14px; }
+  .story-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .story-chevron { margin-left: auto; color: var(--text2); font-size: 12px; transition: transform .2s; }
+  .story-cells { display: grid; grid-template-columns: 2fr 2fr 2fr; gap: 1px; padding: 0 16px 12px; }
+  .story-cell { padding: 8px 10px; border-radius: 6px; font-size: 11px; color: var(--text2); line-height: 1.5; background: var(--bg3); border: 1px solid var(--border); }
+  .story-cell.active-cell { border-color: rgba(99,102,241,.3); background: rgba(99,102,241,.05); color: var(--text); }
+  .story-cell.dim-cell { opacity: .4; text-align: center; }
+  .story-drawer { display: none; padding: 0 16px 16px; animation: slideIn .2s ease; }
+  .story-drawer.open { display: block; }
+  .drawer-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .drawer-cols h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin-bottom: 8px; }
+  .drawer-cols ul { font-size: 11px; color: var(--text); line-height: 1.7; padding-left: 14px; }
+  .drawer-cols ul li { margin-bottom: 2px; }
+
+  @media (max-width: 768px) {
+    .lane-headers { display: none; }
+    .story-cells { grid-template-columns: 1fr; }
+    .drawer-cols { grid-template-columns: 1fr; }
+    .story-step-header { padding: 10px 14px; gap: 10px; }
+  }
+
   /* Call graph */
   .call-graph { position: relative; padding: 20px; }
   .cg-node { position: absolute; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-family: monospace; font-weight: 600; cursor: pointer; transition: all .2s; border: 2px solid; z-index: 2; white-space: nowrap; }
@@ -458,7 +487,7 @@
       </div>
       <div class="card" style="border-left: 4px solid var(--yellow);">
         <h3 style="font-size:15px;">Modified Attestations</h3>
-        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Attestations now signal payload availability. Same-slot attestations contribute to PTC quorum weight, influencing whether builder pending payments are honored.</p>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Attestations now signal payload availability via data.index. Same-slot attestations accumulate builder payment weight from effective_balance. PTC votes update fork-choice only, not payment weight.</p>
         <div style="margin-top:12px;">
           <span class="fn-tag modified" onclick="showFnModal('process_attestation')">process_attestation</span>
           <span class="fn-tag new" onclick="showFnModal('is_attestation_same_slot')">is_attestation_same_slot</span>
@@ -501,6 +530,225 @@
   <div class="view" id="view-block-lifecycle">
     <h2>Life of a Block in Gloas</h2>
     <p class="desc">Gloas splits the state transition in two: <strong>State Transition #1</strong> (process_block) runs when the beacon block arrives with a builder's bid. <strong>State Transition #2</strong> (process_execution_payload) runs independently when the builder delivers the actual payload envelope containing transactions and execution requests (deposits, withdrawals, consolidations). The PTC attests to payload timeliness via fork-choice, while regular attestations accumulate payment weight.</p>
+
+    <!-- ===== SIMPLIFIED 5-STEP STORY ===== -->
+    <div class="story-lanes">
+      <div class="lane-headers">
+        <div class="lane-label"></div>
+        <div class="lane-label" style="background:rgba(99,102,241,.08); color:var(--accent2);">Consensus State</div>
+        <div class="lane-label" style="background:rgba(6,182,212,.08); color:var(--cyan);">Fork-Choice Store</div>
+        <div class="lane-label" style="background:rgba(236,72,153,.08); color:var(--pink);">P2P Messages</div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="story-step">
+        <div class="story-step-header" onclick="toggleStory(0)">
+          <div class="story-num">1</div>
+          <div>
+            <div class="story-title">Bid in Block</div>
+            <div class="story-sub">Proposer publishes beacon block with builder's bid</div>
+          </div>
+          <span class="story-chevron" id="story-chev-0">&#9654;</span>
+        </div>
+        <div class="story-cells">
+          <div class="story-cell active-cell">process_block &rarr; process_execution_payload_bid records BuilderPendingPayment. process_withdrawals caches payload_expected_withdrawals.</div>
+          <div class="story-cell">on_block creates node with PENDING status</div>
+          <div class="story-cell">SignedBeaconBlock gossiped</div>
+        </div>
+        <div class="story-drawer" id="story-drawer-0">
+          <div class="drawer-cols">
+            <div>
+              <h4>Functions</h4>
+              <div class="fn-list">
+                <span class="fn-tag core" onclick="showFnModal('process_block')">process_block</span>
+                <span class="fn-tag new" onclick="showFnModal('process_execution_payload_bid')">process_execution_payload_bid</span>
+                <span class="fn-tag new" onclick="showFnModal('verify_execution_payload_bid_signature')">verify_execution_payload_bid_signature</span>
+                <span class="fn-tag modified" onclick="showFnModal('process_withdrawals')">process_withdrawals</span>
+                <span class="fn-tag new" onclick="showFnModal('update_payload_expected_withdrawals')">update_payload_expected_withdrawals</span>
+                <span class="fn-tag modified" onclick="showFnModal('process_operations')">process_operations</span>
+              </div>
+            </div>
+            <div>
+              <h4>Checks</h4>
+              <ul><li>Builder active &amp; deposit finalized</li><li>Builder balance covers bid</li><li>BLS signature valid</li><li>Slot, parent_hash, prev_randao match</li><li>is_parent_block_full guards withdrawals</li></ul>
+            </div>
+            <div>
+              <h4>State Writes</h4>
+              <ul><li>builder_pending_payments[slot] = payment</li><li>latest_execution_payload_bid = bid</li><li>payload_expected_withdrawals cached</li><li>Withdrawal indices updated</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="story-step">
+        <div class="story-step-header" onclick="toggleStory(1)">
+          <div class="story-num" style="background:var(--cyan);">2</div>
+          <div>
+            <div class="story-title">Envelope Arrives</div>
+            <div class="story-sub">Builder delivers execution payload with transactions &amp; execution requests</div>
+          </div>
+          <span class="story-chevron" id="story-chev-1">&#9654;</span>
+        </div>
+        <div class="story-cells">
+          <div class="story-cell active-cell">process_execution_payload verifies envelope, runs execution engine, processes deposit/withdrawal/consolidation requests, sets execution_payload_availability[slot]=1</div>
+          <div class="story-cell">on_execution_payload_envelope: node PENDING &rarr; FULL</div>
+          <div class="story-cell">SignedExecutionPayloadEnvelope gossiped</div>
+        </div>
+        <div class="story-drawer" id="story-drawer-1">
+          <div class="drawer-cols">
+            <div>
+              <h4>Functions</h4>
+              <div class="fn-list">
+                <span class="fn-tag new" onclick="showFnModal('process_execution_payload')">process_execution_payload</span>
+                <span class="fn-tag new" onclick="showFnModal('verify_execution_payload_envelope_signature')">verify_execution_payload_envelope_signature</span>
+                <span class="fn-tag new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span>
+                <span class="fn-tag modified" onclick="showFnModal('process_deposit_request')">process_deposit_request</span>
+                <span class="fn-tag modified" onclick="showFnModal('process_withdrawal_request')">process_withdrawal_request</span>
+                <span class="fn-tag modified" onclick="showFnModal('process_consolidation_request')">process_consolidation_request</span>
+              </div>
+            </div>
+            <div>
+              <h4>Checks</h4>
+              <ul><li>Envelope signature valid (builder or proposer)</li><li>beacon_block_root matches block header</li><li>block_hash, gas_limit, prev_randao match bid</li><li>Withdrawals match payload_expected_withdrawals</li><li>Execution engine validates payload</li></ul>
+            </div>
+            <div>
+              <h4>State Writes</h4>
+              <ul><li>execution_payload_availability[slot] = 1</li><li>latest_block_hash = payload.block_hash</li><li>Builder payment queued to builder_pending_withdrawals</li><li>Deposit/withdrawal/consolidation requests applied</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="story-step">
+        <div class="story-step-header" onclick="toggleStory(2)">
+          <div class="story-num" style="background:var(--yellow);">3</div>
+          <div>
+            <div class="story-title">Attestations Add Payment Weight</div>
+            <div class="story-sub">Regular same-slot attestations accumulate effective_balance into payment.weight</div>
+          </div>
+          <span class="story-chevron" id="story-chev-2">&#9654;</span>
+        </div>
+        <div class="story-cells">
+          <div class="story-cell active-cell">process_attestation: if same-slot &amp; new flag set &amp; payment.amount > 0 &rarr; payment.weight += effective_balance</div>
+          <div class="story-cell">update_latest_messages with payload_present</div>
+          <div class="story-cell">Attestations gossiped at 25% of slot (3s)</div>
+        </div>
+        <div class="story-drawer" id="story-drawer-2">
+          <div class="drawer-cols">
+            <div>
+              <h4>Functions</h4>
+              <div class="fn-list">
+                <span class="fn-tag modified" onclick="showFnModal('process_attestation')">process_attestation</span>
+                <span class="fn-tag new" onclick="showFnModal('is_attestation_same_slot')">is_attestation_same_slot</span>
+                <span class="fn-tag modified" onclick="showFnModal('update_latest_messages')">update_latest_messages</span>
+              </div>
+            </div>
+            <div>
+              <h4>Checks</h4>
+              <ul><li>data.index &lt; 2 (encodes payload availability)</li><li>Non-same-slot: data.index matched against execution_payload_availability[slot]</li><li>Each validator contributes weight exactly once per slot</li></ul>
+            </div>
+            <div>
+              <h4>State Writes</h4>
+              <ul><li>epoch_participation flags updated</li><li>builder_pending_payments[slot].weight += effective_balance</li><li>Proposer reward accumulated</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="story-step">
+        <div class="story-step-header" onclick="toggleStory(3)">
+          <div class="story-num" style="background:var(--pink);">4</div>
+          <div>
+            <div class="story-title">PTC Updates Fork Choice</div>
+            <div class="story-sub">512 PTC members vote on payload_present + blob_data_available &mdash; fork-choice only</div>
+          </div>
+          <span class="story-chevron" id="story-chev-3">&#9654;</span>
+        </div>
+        <div class="story-cells">
+          <div class="story-cell dim-cell">No beacon state changes</div>
+          <div class="story-cell active-cell">on_payload_attestation_message: payload_timeliness_vote[i] = payload_present, payload_data_availability_vote[i] = blob_data_available</div>
+          <div class="story-cell">PayloadAttestationMessage gossiped at 75% of slot (9s)</div>
+        </div>
+        <div class="story-drawer" id="story-drawer-3">
+          <div class="drawer-cols">
+            <div>
+              <h4>Functions</h4>
+              <div class="fn-list">
+                <span class="fn-tag new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span>
+                <span class="fn-tag new" onclick="showFnModal('compute_ptc')">compute_ptc</span>
+                <span class="fn-tag new" onclick="showFnModal('get_ptc')">get_ptc</span>
+                <span class="fn-tag modified" onclick="showFnModal('get_head')">get_head</span>
+                <span class="fn-tag new" onclick="showFnModal('get_payload_status_tiebreaker')">get_payload_status_tiebreaker</span>
+              </div>
+            </div>
+            <div>
+              <h4>Checks</h4>
+              <ul><li>Attester is in PTC for this slot</li><li>Attestation targets known block</li><li>BLS signature valid (if from wire)</li><li>Threshold: >256/512 for is_payload_timely</li></ul>
+            </div>
+            <div>
+              <h4>Fork-Choice Writes</h4>
+              <ul><li>payload_timeliness_vote[ptc_index] per block</li><li>payload_data_availability_vote[ptc_index] per block</li><li>get_head sorts: (weight, root, payload_status_tiebreaker)</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="story-step">
+        <div class="story-step-header" onclick="toggleStory(4)">
+          <div class="story-num" style="background:var(--orange);">5</div>
+          <div>
+            <div class="story-title">Epoch Finalizes Payment</div>
+            <div class="story-sub">Payment weight checked against quorum; withdrawals sweep builders and validators</div>
+          </div>
+          <span class="story-chevron" id="story-chev-4">&#9654;</span>
+        </div>
+        <div class="story-cells">
+          <div class="story-cell active-cell">process_builder_pending_payments: if weight &ge; get_builder_payment_quorum_threshold &rarr; builder_pending_withdrawals. process_ptc_window shifts lookahead.</div>
+          <div class="story-cell dim-cell">&mdash;</div>
+          <div class="story-cell dim-cell">&mdash;</div>
+        </div>
+        <div class="story-drawer" id="story-drawer-4">
+          <div class="drawer-cols">
+            <div>
+              <h4>Functions</h4>
+              <div class="fn-list">
+                <span class="fn-tag new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
+                <span class="fn-tag new" onclick="showFnModal('get_builder_payment_quorum_threshold')">get_builder_payment_quorum_threshold</span>
+                <span class="fn-tag new" onclick="showFnModal('process_ptc_window')">process_ptc_window</span>
+                <span class="fn-tag modified" onclick="showFnModal('process_withdrawals')">process_withdrawals</span>
+              </div>
+            </div>
+            <div>
+              <h4>Checks</h4>
+              <ul><li>weight &ge; (total_active_balance / SLOTS_PER_EPOCH) * threshold</li><li>Builder pending withdrawals processed FIFO</li><li>Builder sweep rotates through registry</li></ul>
+            </div>
+            <div>
+              <h4>State Writes</h4>
+              <ul><li>Payments moved to builder_pending_withdrawals or cleared</li><li>ptc_window shifted, new epoch computed</li><li>Withdrawal balances decreased</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Truth cards -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin: 20px 0;">
+      <div class="card" style="border-left:3px solid var(--yellow); padding:14px 16px;">
+        <h3 style="font-size:13px; margin-bottom:6px;">Payment Truth</h3>
+        <p style="font-size:12px; color:var(--text2); line-height:1.5;"><strong>Regular same-slot attestations</strong> (process_attestation) accumulate payment weight from effective_balance. <strong>PTC votes do NOT affect payment weight</strong> &mdash; they only update fork-choice store arrays for head selection.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--cyan); padding:14px 16px;">
+        <h3 style="font-size:13px; margin-bottom:6px;">Fork-Choice Truth</h3>
+        <p style="font-size:12px; color:var(--text2); line-height:1.5;">Four handlers: <span class="fn-tag core" onclick="showFnModal('on_block')" style="font-size:10px;">on_block</span> <span class="fn-tag new" onclick="showFnModal('on_execution_payload_envelope')" style="font-size:10px;">on_execution_payload_envelope</span> <span class="fn-tag new" onclick="showFnModal('on_payload_attestation_message')" style="font-size:10px;">on_payload_attestation_message</span> <span class="fn-tag modified" onclick="showFnModal('get_head')" style="font-size:10px;">get_head</span></p>
+      </div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:24px 0;">
+    <h3 style="font-size:16px; margin-bottom:16px;">Detailed Breakdown</h3>
 
     <div class="legend" style="margin-bottom:24px;">
       <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Proposer</div>
@@ -978,7 +1226,7 @@
   <!-- EPOCH VIEW -->
   <div class="view" id="view-epoch">
     <h2>Epoch View</h2>
-    <p class="desc">Visualise 32 slots in an epoch. Each cell represents a slot with its payload status. At the epoch boundary, pending payments are finalized and PTC windows shift.</p>
+    <p class="desc">Deterministic scenarios showing 32 slots in an epoch. Each cell shows payload status. Use the arrows to switch between scenarios illustrating different network conditions. At epoch boundary, pending payments are finalized and PTC windows shift.</p>
 
     <div class="legend">
       <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div> Full Payload</div>
@@ -988,12 +1236,12 @@
     </div>
 
     <div class="card">
-      <h3 style="font-size:14px; margin-bottom:8px;">Epoch N</h3>
+      <p id="epoch-scenario-info" style="font-size:13px; color:var(--text2); margin-bottom:12px; line-height:1.5;"></p>
       <div class="epoch-grid" id="epoch-grid"></div>
       <div style="display:flex; justify-content:space-between; margin-top:12px;">
-        <button class="filter-btn" id="epoch-prev" style="cursor:pointer;">Previous Epoch</button>
+        <button class="filter-btn" id="epoch-prev" style="cursor:pointer;">&larr; Previous Scenario</button>
         <button class="filter-btn" id="epoch-animate" style="cursor:pointer; border-color:var(--accent); color:var(--accent2);">Animate Slots</button>
-        <button class="filter-btn" id="epoch-next" style="cursor:pointer;">Next Epoch</button>
+        <button class="filter-btn" id="epoch-next" style="cursor:pointer;">Next Scenario &rarr;</button>
       </div>
     </div>
 
@@ -1270,6 +1518,14 @@ document.querySelectorAll('.tab').forEach(tab => {
 });
 
 // Block lifecycle
+// Story drawers
+function toggleStory(idx) {
+  const drawer = document.getElementById('story-drawer-' + idx);
+  const chev = document.getElementById('story-chev-' + idx);
+  drawer.classList.toggle('open');
+  if (chev) chev.innerHTML = drawer.classList.contains('open') ? '&#9660;' : '&#9654;';
+}
+
 // Block lifecycle - collapsible phases
 function togglePhase(id) {
   const body = document.getElementById(id);
@@ -1620,16 +1876,30 @@ function showStateDetail(idx) {
 }
 
 // Epoch view
-let epochState = [];
+// Deterministic epoch scenarios
+const EPOCH_SCENARIOS = [
+  { name: 'Healthy Epoch', desc: 'Most builders deliver on time. Slot 7 payload is pending (arrived late), slot 19 missed entirely.',
+    slots: ['full','full','full','full','full','full','full','pending','full','full','full','full','full','full','full','full','full','full','full','empty','full','full','full','full','full','full','full','full','full','full','full','full'] },
+  { name: 'Builder Outage', desc: 'A builder goes offline at slot 10. Slots 10-14 are empty (missed payloads). Recovery at slot 15.',
+    slots: ['full','full','full','full','full','full','full','full','full','full','empty','empty','empty','empty','empty','full','full','full','full','full','full','full','full','full','full','full','full','full','full','full','full','full'] },
+  { name: 'Degraded Network', desc: 'Poor network conditions. Multiple pending/empty slots scattered. Payments for pending slots depend on attestation weight.',
+    slots: ['full','full','pending','full','full','empty','full','full','full','pending','full','full','empty','full','full','full','pending','full','full','full','full','empty','full','full','full','full','pending','full','full','full','full','full'] },
+];
+let epochScenarioIdx = 0;
+let epochState = EPOCH_SCENARIOS[0].slots.slice();
 let currentSlotAnim = -1;
 let animInterval = null;
 
 function initEpoch() {
-  epochState = Array.from({length: 32}, () => {
-    const r = Math.random();
-    return r < 0.7 ? 'full' : r < 0.85 ? 'pending' : 'empty';
-  });
+  epochState = EPOCH_SCENARIOS[epochScenarioIdx].slots.slice();
   renderEpochGrid();
+  renderEpochScenarioInfo();
+}
+
+function renderEpochScenarioInfo() {
+  const s = EPOCH_SCENARIOS[epochScenarioIdx];
+  const info = document.getElementById('epoch-scenario-info');
+  if (info) info.innerHTML = `<strong>${s.name}</strong>: ${s.desc}`;
 }
 
 function renderEpochGrid() {
@@ -1676,8 +1946,8 @@ document.getElementById('epoch-animate').addEventListener('click', () => {
   }, 400);
 });
 
-document.getElementById('epoch-prev').addEventListener('click', () => { initEpoch(); });
-document.getElementById('epoch-next').addEventListener('click', () => { initEpoch(); });
+document.getElementById('epoch-prev').addEventListener('click', () => { epochScenarioIdx = (epochScenarioIdx - 1 + EPOCH_SCENARIOS.length) % EPOCH_SCENARIOS.length; initEpoch(); });
+document.getElementById('epoch-next').addEventListener('click', () => { epochScenarioIdx = (epochScenarioIdx + 1) % EPOCH_SCENARIOS.length; initEpoch(); });
 
 // Modal
 function showFnModal(name) {
@@ -1858,6 +2128,15 @@ document.addEventListener('mouseover', (e) => {
     const name = cgNode.textContent.trim();
     const html = fnTooltipHtml(name);
     if (html) showTooltip(html, e);
+    return;
+  }
+
+  // story-step-header (5-step story)
+  const storyHeader = e.target.closest('.story-step-header');
+  if (storyHeader) {
+    const title = storyHeader.querySelector('.story-title')?.textContent;
+    const sub = storyHeader.querySelector('.story-sub')?.textContent;
+    if (title) showTooltip(`<div class="tt-title">${title}</div><div class="tt-desc">${sub}</div>`, e);
     return;
   }
 
