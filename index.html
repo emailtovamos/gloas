@@ -178,8 +178,8 @@
     nav .tabs::-webkit-scrollbar { display: none; }
     nav .tab { padding: 6px 10px; font-size: 11px; flex-shrink: 0; }
 
-    /* Swimlane: scroll horizontally */
-    .swimlane { grid-template-columns: 50px repeat(5, minmax(140px, 1fr)); overflow-x: auto; font-size: 11px; }
+    /* Swimlane: tighten on mobile, wrapper handles scroll */
+    .swimlane { grid-template-columns: 50px repeat(5, minmax(140px, 1fr)); font-size: 11px; }
     .swim-label { padding: 8px 4px; font-size: 9px; }
     .swim-time { font-size: 9px; padding: 8px 4px; }
     .swim-event { padding: 6px 8px; font-size: 10px; }
@@ -187,6 +187,7 @@
     .swim-substep { padding: 3px 4px; gap: 4px; }
 
     /* Block anatomy */
+    .bl-anatomy-grid { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .bl-body-grid { grid-template-columns: 1fr; }
     .bl-phase-header { padding: 12px 14px; gap: 10px; }
     .bl-phase-title { font-size: 14px; }
@@ -194,11 +195,9 @@
     .bl-step-name { font-size: 12px; }
     .bl-step-desc { font-size: 11px; }
 
-    /* Payment flow: stack vertically */
-    .bl-payment-flow { flex-direction: column; align-items: stretch; }
-    .bl-pay-step { min-width: unset; }
-    .bl-pay-arrow { text-align: center; transform: rotate(90deg); font-size: 16px; padding: 0; }
-    .bl-pay-desc { text-align: left; padding: 0 4px; }
+    /* Payment flow: keep horizontal, scroll */
+    .bl-payment-flow { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .bl-pay-step { min-width: 160px; }
 
     /* Detail panels */
     .detail-panel { padding: 14px; }
@@ -240,7 +239,7 @@
 
   @media (max-width: 480px) {
     nav .logo { display: none; }
-    .swimlane { grid-template-columns: 40px repeat(5, minmax(120px, 1fr)); }
+    .swimlane { grid-template-columns: 40px repeat(5, minmax(120px, 1fr)); min-width: 800px; }
     .epoch-grid { grid-template-columns: repeat(4, 1fr); }
     .fn-grid { grid-template-columns: 1fr; }
     h2 { font-size: 18px; }
@@ -310,7 +309,8 @@
   .bl-modified { border-color: rgba(234,179,8,.3); background: rgba(234,179,8,.03); }
 
   /* Swimlane */
-  .swimlane { display: grid; grid-template-columns: 60px repeat(5, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg2); }
+  .swimlane-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+  .swimlane { display: grid; grid-template-columns: 60px repeat(5, minmax(160px, 1fr)); gap: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg2); min-width: 900px; }
   .swim-header { display: contents; }
   .swim-label { padding: 10px 8px; font-size: 11px; font-weight: 700; text-align: center; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); }
   .proposer-bg { background: rgba(99,102,241,.1); color: var(--accent2); border-bottom-color: var(--accent); }
@@ -589,6 +589,7 @@
         <span class="bl-chevron" id="chev-bl-swimlane">&#9654;</span>
       </div>
       <div class="bl-phase-body" id="bl-swimlane">
+        <div class="swimlane-wrapper">
         <div class="swimlane">
           <!-- Lane headers -->
           <div class="swim-header" style="grid-row:1;">
@@ -679,6 +680,7 @@
               <span class="swim-note">Shifts PTC assignments forward, computes new lookahead epoch</span>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>
