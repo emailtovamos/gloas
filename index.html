@@ -466,10 +466,11 @@
       </div>
       <div class="card" style="border-left: 4px solid var(--orange);">
         <h3 style="font-size:15px;">Fork Choice Changes</h3>
-        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Fork choice tracks payload status (empty/full/pending) per block. Blocks with full payloads are weighted higher. New handlers for execution payload envelopes and PTC messages.</p>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Fork choice models three payload states: PENDING, EMPTY, FULL. get_head sorts by (weight, root, payload_status_tiebreaker) favoring FULL. PTC votes update two fork-choice arrays: payload_timeliness_vote and payload_data_availability_vote.</p>
         <div style="margin-top:12px;">
           <span class="fn-tag new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span>
           <span class="fn-tag new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span>
+          <span class="fn-tag new" onclick="showFnModal('get_payload_status_tiebreaker')">get_payload_status_tiebreaker</span>
         </div>
       </div>
     </div>
@@ -499,7 +500,7 @@
   <!-- BLOCK LIFECYCLE -->
   <div class="view" id="view-block-lifecycle">
     <h2>Life of a Block in Gloas</h2>
-    <p class="desc">The key innovation: proposers no longer include full execution payloads. They include a <strong>bid</strong> from a builder. The builder delivers the payload separately. The PTC attests to whether it arrived on time. This is ePBS.</p>
+    <p class="desc">Gloas splits the state transition in two: <strong>State Transition #1</strong> (process_block) runs when the beacon block arrives with a builder's bid. <strong>State Transition #2</strong> (process_execution_payload) runs independently when the builder delivers the actual payload envelope containing transactions and execution requests (deposits, withdrawals, consolidations). The PTC attests to payload timeliness via fork-choice, while regular attestations accumulate payment weight.</p>
 
     <div class="legend" style="margin-bottom:24px;">
       <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Proposer</div>
@@ -624,7 +625,7 @@
           <div class="swim-cell"></div>
           <div class="swim-cell">
             <div class="swim-event node-border">
-              <strong>state_transition()</strong> executes:
+              <strong>State transition #1</strong> &mdash; state_transition() executes:
               <div class="swim-substeps">
                 <div class="swim-substep" onclick="showBlockPhaseDetail('header')"><span class="swim-num">1</span> <span class="swim-fn core">process_block_header</span></div>
                 <div class="swim-substep" onclick="showBlockPhaseDetail('withdrawals')"><span class="swim-num">2</span> <span class="swim-fn modified">process_withdrawals</span> <span class="swim-note">skips if parent block empty</span></div>
@@ -640,26 +641,31 @@
           <!-- Row 4: Payload delivery -->
           <div class="swim-time">t=1-2s</div>
           <div class="swim-cell"></div>
-          <div class="swim-cell"><div class="swim-event builder-border highlight">Publishes <strong>ExecutionPayloadEnvelope</strong> (the actual payload with transactions)<br><span class="swim-fn new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span></div></div>
+          <div class="swim-cell"><div class="swim-event builder-border highlight">Publishes <strong>SignedExecutionPayloadEnvelope</strong> containing execution payload + execution_requests (deposits, withdrawals, consolidations)</div></div>
           <div class="swim-cell"></div>
           <div class="swim-cell"></div>
-          <div class="swim-cell"><div class="swim-event node-border">Validates payload vs bid (block_hash must match). Fork-choice: PENDING &rarr; FULL</div></div>
+          <div class="swim-cell">
+            <div class="swim-event node-border">
+              <strong>State transition #2:</strong> <span class="swim-fn new" onclick="showFnModal('process_execution_payload')">process_execution_payload</span><br>
+              <span class="swim-note">Verifies envelope sig, validates vs committed bid, runs execution engine, processes deposit/withdrawal/consolidation requests, queues builder payment, sets execution_payload_availability[slot]=1, updates latest_block_hash. Fork-choice: PENDING &rarr; FULL</span>
+            </div>
+          </div>
 
           <!-- Row 5: Attestation -->
-          <div class="swim-time">t=4s</div>
+          <div class="swim-time">t=3s<br><span style="font-size:8px;">25%</span></div>
           <div class="swim-cell"></div>
           <div class="swim-cell"></div>
           <div class="swim-cell"></div>
-          <div class="swim-cell"><div class="swim-event attester-border">Committee attestations with payload availability signal<br><span class="swim-fn modified" onclick="showFnModal('process_attestation')">process_attestation</span> <span class="swim-fn new" onclick="showFnModal('is_attestation_same_slot')">is_attestation_same_slot</span></div></div>
+          <div class="swim-cell"><div class="swim-event attester-border">Committee attestations (ATTESTATION_DUE_BPS_GLOAS = 25% of slot). data.index encodes payload availability. Same-slot attestations add effective_balance to builder payment weight.<br><span class="swim-fn modified" onclick="showFnModal('process_attestation')">process_attestation</span> <span class="swim-fn new" onclick="showFnModal('is_attestation_same_slot')">is_attestation_same_slot</span></div></div>
           <div class="swim-cell"></div>
 
           <!-- Row 6: PTC -->
-          <div class="swim-time">t=9s</div>
+          <div class="swim-time">t=9s<br><span style="font-size:8px;">75%</span></div>
           <div class="swim-cell"></div>
           <div class="swim-cell"></div>
-          <div class="swim-cell"><div class="swim-event ptc-border highlight">512 PTC members attest: was payload delivered on time?<br><span class="swim-fn new" onclick="showFnModal('compute_ptc')">compute_ptc</span> <span class="swim-fn new" onclick="showFnModal('get_ptc')">get_ptc</span></div></div>
+          <div class="swim-cell"><div class="swim-event ptc-border highlight">512 PTC members attest with <strong>PayloadAttestationData</strong>: two booleans &mdash; <code>payload_present</code> + <code>blob_data_available</code><br><span class="swim-fn new" onclick="showFnModal('compute_ptc')">compute_ptc</span> <span class="swim-fn new" onclick="showFnModal('get_ptc')">get_ptc</span></div></div>
           <div class="swim-cell"></div>
-          <div class="swim-cell"><div class="swim-event node-border"><span class="swim-fn new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span> updates fork-choice votes</div></div>
+          <div class="swim-cell"><div class="swim-event node-border"><span class="swim-fn new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span> updates fork-choice store: payload_timeliness_vote[ptc_index] and payload_data_availability_vote[ptc_index]. Does NOT modify beacon state.</div></div>
 
           <!-- Row 7: Next slot -->
           <div class="swim-time">t=12s</div>
@@ -675,7 +681,7 @@
             <div class="swim-event" style="border-color:var(--orange); background:rgba(249,115,22,.05);">
               <strong>Epoch boundary processing</strong> &mdash; builder payments are finalized here<br>
               <span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
-              <span class="swim-note">If PTC quorum (weight &ge; 60% active balance) &rarr; payment moves to builder_pending_withdrawals</span><br>
+              <span class="swim-note">If attestation-accumulated weight &ge; <span class="swim-fn new" onclick="showFnModal('get_builder_payment_quorum_threshold')">get_builder_payment_quorum_threshold</span> &rarr; payment moves to builder_pending_withdrawals</span><br>
               <span class="swim-fn new" onclick="showFnModal('process_ptc_window')">process_ptc_window</span>
               <span class="swim-note">Shifts PTC assignments forward, computes new lookahead epoch</span>
             </div>
@@ -690,8 +696,8 @@
       <div class="bl-phase-header" onclick="togglePhase('bl-statetrans')">
         <span class="bl-phase-num">2</span>
         <div>
-          <div class="bl-phase-title">state_transition() Deep Dive</div>
-          <div class="bl-phase-sub">Click any step for full function details, call chains, and data flow</div>
+          <div class="bl-phase-title">State Transition #1: process_block Deep Dive</div>
+          <div class="bl-phase-sub">The block path &mdash; runs when a beacon block arrives. Click any step for details.</div>
         </div>
         <span class="bl-chevron" id="chev-bl-statetrans">&#9654;</span>
       </div>
@@ -779,6 +785,71 @@
       </div>
     </div>
 
+    <!-- ===== PHASE 2.5: STATE TRANSITION #2 ===== -->
+    <div class="bl-section">
+      <div class="bl-phase-header" onclick="togglePhase('bl-st2')">
+        <span class="bl-phase-num" style="background:var(--cyan);">ST2</span>
+        <div>
+          <div class="bl-phase-title">State Transition #2: process_execution_payload</div>
+          <div class="bl-phase-sub">Independent state transition when the builder delivers the payload envelope</div>
+        </div>
+        <span class="bl-chevron" id="chev-bl-st2">&#9654;</span>
+      </div>
+      <div class="bl-phase-body" id="bl-st2">
+        <div class="card" style="border-left: 3px solid var(--cyan);">
+          <p style="font-size:13px; color:var(--text2); line-height:1.7; margin-bottom:16px;">
+            This is the <strong>second, independent state transition</strong> in Gloas. It runs when the builder publishes a <code>SignedExecutionPayloadEnvelope</code>, triggered by <span class="swim-fn new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span> in fork choice.
+          </p>
+          <div class="bl-steps-container">
+            <div class="bl-step-card">
+              <div class="bl-step-num" style="background:var(--cyan);">1</div>
+              <div class="bl-step-content">
+                <div class="bl-step-name">Verify envelope signature</div>
+                <div class="bl-step-desc"><span class="swim-fn new" onclick="showFnModal('verify_execution_payload_envelope_signature')">verify_execution_payload_envelope_signature</span> &mdash; BLS signature from builder (or proposer for self-builds).</div>
+              </div>
+            </div>
+            <div class="bl-step-arrow">&darr;</div>
+            <div class="bl-step-card">
+              <div class="bl-step-num" style="background:var(--cyan);">2</div>
+              <div class="bl-step-content">
+                <div class="bl-step-name">Validate against committed bid</div>
+                <div class="bl-step-desc">Checks: <code>envelope.beacon_block_root</code> matches block header, <code>envelope.builder_index</code> matches bid, <code>block_hash</code>/<code>gas_limit</code>/<code>prev_randao</code>/<code>parent_hash</code>/<code>timestamp</code> all match. Withdrawals must match <code>state.payload_expected_withdrawals</code> (cached by process_withdrawals).</div>
+              </div>
+            </div>
+            <div class="bl-step-arrow">&darr;</div>
+            <div class="bl-step-card">
+              <div class="bl-step-num" style="background:var(--cyan);">3</div>
+              <div class="bl-step-content">
+                <div class="bl-step-name">Execute payload via execution engine</div>
+                <div class="bl-step-desc"><code>execution_engine.verify_and_notify_new_payload()</code> with versioned hashes from committed bid's blob_kzg_commitments.</div>
+              </div>
+            </div>
+            <div class="bl-step-arrow">&darr;</div>
+            <div class="bl-step-card highlight-card">
+              <div class="bl-step-num" style="background:var(--green);">4</div>
+              <div class="bl-step-content">
+                <div class="bl-step-name">Process execution requests <span style="color:var(--green); font-size:11px;">MOVED HERE from process_operations</span></div>
+                <div class="bl-step-desc">
+                  <span class="swim-fn modified" onclick="showFnModal('process_deposit_request')">process_deposit_request</span>
+                  <span class="swim-fn modified" onclick="showFnModal('process_withdrawal_request')">process_withdrawal_request</span>
+                  <span class="swim-fn modified" onclick="showFnModal('process_consolidation_request')">process_consolidation_request</span>
+                  <br><span class="swim-note">These come from envelope.execution_requests, not the beacon block body.</span>
+                </div>
+              </div>
+            </div>
+            <div class="bl-step-arrow">&darr;</div>
+            <div class="bl-step-card">
+              <div class="bl-step-num" style="background:var(--cyan);">5</div>
+              <div class="bl-step-content">
+                <div class="bl-step-name">Finalize state updates</div>
+                <div class="bl-step-desc">Queue builder payment &rarr; <code>builder_pending_withdrawals</code>. Set <code>execution_payload_availability[slot] = 1</code>. Update <code>state.latest_block_hash = payload.block_hash</code>. Verify <code>envelope.state_root</code> matches.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== PHASE 3: PAYMENT RESOLUTION ===== -->
     <div class="bl-section">
       <div class="bl-phase-header" onclick="togglePhase('bl-payment')">
@@ -806,13 +877,13 @@
           <div class="bl-pay-step">
             <div class="bl-pay-icon" style="background:rgba(234,179,8,.2); border-color:var(--yellow);">3</div>
             <div class="bl-pay-title">Weight Accumulates</div>
-            <div class="bl-pay-desc">Same-slot attestations with payload flag add their effective_balance to payment weight. PTC attestations also count. <span class="swim-fn modified" onclick="showFnModal('process_attestation')">process_attestation</span></div>
+            <div class="bl-pay-desc">Regular same-slot attestations in <span class="swim-fn modified" onclick="showFnModal('process_attestation')">process_attestation</span> add validator effective_balance to payment.weight when new participation flags are set. PTC votes update fork-choice only, not payment weight.</div>
           </div>
           <div class="bl-pay-arrow">&rarr;</div>
           <div class="bl-pay-step">
             <div class="bl-pay-icon" style="background:rgba(236,72,153,.2); border-color:var(--pink);">4</div>
             <div class="bl-pay-title">Epoch: Quorum Check</div>
-            <div class="bl-pay-desc"><span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span> &mdash; if weight &ge; 60% of total active balance for slot &rarr; move to <code>builder_pending_withdrawals</code>. Otherwise: payment forfeited.</div>
+            <div class="bl-pay-desc"><span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span> &mdash; if attestation-accumulated weight &ge; <span class="swim-fn new" onclick="showFnModal('get_builder_payment_quorum_threshold')">get_builder_payment_quorum_threshold</span> &rarr; move to <code>builder_pending_withdrawals</code>. Otherwise: payment forfeited.</div>
           </div>
           <div class="bl-pay-arrow">&rarr;</div>
           <div class="bl-pay-step">
@@ -854,7 +925,8 @@
     <p class="desc">Interactive call graph showing how functions invoke each other during block and epoch processing. Click any node to see its details.</p>
 
     <div class="filters">
-      <button class="filter-btn active" data-graph="block">process_block</button>
+      <button class="filter-btn active" data-graph="block">process_block (ST#1)</button>
+      <button class="filter-btn" data-graph="payload">process_execution_payload (ST#2)</button>
       <button class="filter-btn" data-graph="epoch">process_epoch</button>
       <button class="filter-btn" data-graph="withdrawals">Withdrawals</button>
       <button class="filter-btn" data-graph="fork">upgrade_to_gloas</button>
@@ -957,12 +1029,13 @@
 // ===================== DATA =====================
 
 const FUNCTIONS = [
-  // CORE
-  { name: 'process_block', type: 'core', category: 'block', desc: 'Main entry point for block processing. Orchestrates all sub-processing steps in order.', calls: ['process_block_header','process_withdrawals','process_execution_payload_bid','process_randao','process_eth1_data','process_operations','process_sync_aggregate'], params: 'state, block', file: 'beacon-chain.md' },
+  // CORE - Two state transitions
+  { name: 'process_block', type: 'core', category: 'block', desc: 'State transition #1: block processing. Runs when a beacon block arrives. Does NOT include execution payload processing - that is a separate state transition.', calls: ['process_block_header','process_withdrawals','process_execution_payload_bid','process_randao','process_eth1_data','process_operations','process_sync_aggregate'], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'process_execution_payload', type: 'new', category: 'payload', desc: 'State transition #2: payload processing. Runs independently when the builder delivers the ExecutionPayloadEnvelope. Verifies envelope signature, validates against committed bid, runs execution engine, processes deposit/withdrawal/consolidation requests, queues builder payment, and updates latest_block_hash.', calls: ['verify_execution_payload_envelope_signature','process_deposit_request','process_withdrawal_request','process_consolidation_request'], params: 'state, signed_envelope, execution_engine, verify', file: 'beacon-chain.md' },
   { name: 'process_epoch', type: 'modified', category: 'epoch', desc: 'Epoch boundary processing. Now includes builder pending payments and PTC window updates.', calls: ['process_justification_and_finalization','process_rewards_and_penalties','process_registry_updates','process_slashings','process_eth1_data_reset','process_pending_deposits','process_pending_consolidations','process_effective_balance_updates','process_builder_pending_payments','process_ptc_window'], params: 'state', file: 'beacon-chain.md' },
   { name: 'process_slot', type: 'modified', category: 'slot', desc: 'Per-slot processing. Caches state/block roots and resets execution payload availability for the next slot.', calls: [], params: 'state', file: 'beacon-chain.md' },
-  { name: 'state_transition', type: 'core', category: 'block', desc: 'Top-level state transition. Processes slots up to block slot, then processes the block.', calls: ['process_slot','process_epoch','process_block'], params: 'state, signed_block', file: 'beacon-chain.md' },
-  { name: 'process_operations', type: 'modified', category: 'block', desc: 'Processes all block body operations including the new payload attestations.', calls: ['process_proposer_slashing','process_attester_slashing','process_attestation','process_deposit','process_voluntary_exit','process_bls_to_execution_change','process_payload_attestation'], params: 'state, body', file: 'beacon-chain.md' },
+  { name: 'state_transition', type: 'core', category: 'block', desc: 'Top-level state transition for blocks. Processes slots up to block slot, then processes the block. Note: payload processing is a separate independent state transition.', calls: ['process_slot','process_epoch','process_block'], params: 'state, signed_block', file: 'beacon-chain.md' },
+  { name: 'process_operations', type: 'modified', category: 'block', desc: 'Processes block body operations. REMOVED: process_deposit_request, process_withdrawal_request, process_consolidation_request (moved to process_execution_payload). ADDED: process_payload_attestation.', calls: ['process_proposer_slashing','process_attester_slashing','process_attestation','process_deposit','process_voluntary_exit','process_bls_to_execution_change','process_payload_attestation'], params: 'state, body', file: 'beacon-chain.md' },
   { name: 'process_block_header', type: 'core', category: 'block', desc: 'Validates and applies block header. Checks slot, proposer index, parent root, state root.', calls: [], params: 'state, block', file: 'beacon-chain.md' },
 
   // NEW - Builder Management
@@ -975,34 +1048,42 @@ const FUNCTIONS = [
   { name: 'apply_deposit_for_builder', type: 'new', category: 'builder', desc: 'Applies a deposit for a builder. Creates new builder or tops up existing builder balance. Verifies deposit signature.', calls: ['add_builder_to_registry'], params: 'state, ...', file: 'beacon-chain.md' },
 
   // NEW - Execution Payload Bid
-  { name: 'process_execution_payload_bid', type: 'new', category: 'bid', desc: 'Processes the signed execution payload bid in a block. Verifies builder is active, can cover bid, validates signature, slot, parent hash, and records pending payment.', calls: ['is_active_builder','can_builder_cover_bid'], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'process_execution_payload_bid', type: 'new', category: 'bid', desc: 'Processes the signed execution payload bid in a block. Verifies builder is active, can cover bid, validates signature via verify_execution_payload_bid_signature, checks slot/parent_hash/prev_randao match, and records pending payment.', calls: ['is_active_builder','can_builder_cover_bid','verify_execution_payload_bid_signature'], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'verify_execution_payload_bid_signature', type: 'new', category: 'bid', desc: 'Verifies the BLS signature on an execution payload bid using the builder\'s public key from the registry and DOMAIN_BEACON_BUILDER.', calls: [], params: 'state, signed_bid', file: 'beacon-chain.md' },
+  { name: 'verify_execution_payload_envelope_signature', type: 'new', category: 'payload', desc: 'Verifies the BLS signature on an execution payload envelope. Can be signed by either the builder or the proposer (for self-builds).', calls: [], params: 'state, signed_envelope', file: 'beacon-chain.md' },
 
   // NEW - PTC
   { name: 'compute_ptc', type: 'new', category: 'ptc', desc: 'Computes the Payload Timeliness Committee for a slot. Uses balance-weighted selection to pick PTC_SIZE (512) validators.', calls: ['compute_balance_weighted_selection'], params: 'state, slot', file: 'beacon-chain.md' },
   { name: 'get_ptc', type: 'new', category: 'ptc', desc: 'Retrieves cached PTC from state.ptc_window for a given slot. Supports lookups up to MIN_SEED_LOOKAHEAD ahead.', calls: [], params: 'state, slot', file: 'beacon-chain.md' },
-  { name: 'process_payload_attestation', type: 'new', category: 'ptc', desc: 'Processes an aggregated payload attestation from PTC members. Verifies it targets the parent block, validates signatures.', calls: ['get_indexed_payload_attestation','is_valid_indexed_payload_attestation'], params: 'state, payload_attestation', file: 'beacon-chain.md' },
+  { name: 'process_payload_attestation', type: 'new', category: 'ptc', desc: 'Processes an aggregated payload attestation from PTC members in the beacon block body. Verifies it targets the parent block and validates signatures. Note: PTC votes from the wire go through on_payload_attestation_message in fork choice instead.', calls: ['get_indexed_payload_attestation','is_valid_indexed_payload_attestation'], params: 'state, payload_attestation', file: 'beacon-chain.md' },
   { name: 'get_indexed_payload_attestation', type: 'new', category: 'ptc', desc: 'Converts aggregated payload attestation to indexed form by expanding the bitvector to actual validator indices.', calls: ['get_ptc'], params: 'state, payload_attestation', file: 'beacon-chain.md' },
   { name: 'is_valid_indexed_payload_attestation', type: 'new', category: 'ptc', desc: 'Validates an indexed payload attestation: checks indices are non-empty, sorted, and BLS signature is valid.', calls: [], params: 'state, attestation', file: 'beacon-chain.md' },
   { name: 'compute_balance_weighted_selection', type: 'new', category: 'ptc', desc: 'Probabilistic balance-weighted sampling of validators. Used for PTC and sync committee selection.', calls: [], params: 'state, indices, seed, size, shuffle_indices', file: 'beacon-chain.md' },
   { name: 'process_ptc_window', type: 'new', category: 'epoch', desc: 'Shifts PTC window forward by one epoch. Computes new PTC assignments for the next lookahead epoch.', calls: ['compute_ptc'], params: 'state', file: 'beacon-chain.md' },
 
   // NEW/MODIFIED - Payments
-  { name: 'process_builder_pending_payments', type: 'new', category: 'payment', desc: 'At epoch boundary: checks payment weight vs quorum threshold. If quorum met, moves payment to builder_pending_withdrawals.', calls: [], params: 'state', file: 'beacon-chain.md' },
+  { name: 'process_builder_pending_payments', type: 'new', category: 'payment', desc: 'At epoch boundary: checks each slot\'s payment weight (from regular same-slot attestations in process_attestation) vs quorum from get_builder_payment_quorum_threshold. If quorum met, moves payment to builder_pending_withdrawals.', calls: ['get_builder_payment_quorum_threshold'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'get_builder_payment_quorum_threshold', type: 'new', category: 'payment', desc: 'Calculates quorum threshold: (total_active_balance / SLOTS_PER_EPOCH) * BUILDER_PAYMENT_THRESHOLD_NUMERATOR / BUILDER_PAYMENT_THRESHOLD_DENOMINATOR.', calls: [], params: 'state', file: 'beacon-chain.md' },
 
   // MODIFIED - Withdrawals
-  { name: 'process_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Handles both validator and builder withdrawals. Skips if parent block is empty. Gets expected withdrawals and applies them.', calls: ['is_parent_block_full','get_expected_withdrawals','apply_withdrawals'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'process_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Handles both validator and builder withdrawals. Skips if parent block is empty. Gets expected withdrawals, applies them, and caches expected withdrawals in state.payload_expected_withdrawals via update_payload_expected_withdrawals.', calls: ['is_parent_block_full','get_expected_withdrawals','apply_withdrawals','update_payload_expected_withdrawals','update_builder_pending_withdrawals','update_next_withdrawal_builder_index'], params: 'state', file: 'beacon-chain.md' },
   { name: 'get_expected_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Computes all expected withdrawals: builder direct, validator partial, builder sweep, validator sweep.', calls: ['get_builder_withdrawals','get_builders_sweep_withdrawals'], params: 'state', file: 'beacon-chain.md' },
   { name: 'get_builder_withdrawals', type: 'new', category: 'withdrawal', desc: 'Processes builder pending withdrawals (FIFO). Limited by MAX_WITHDRAWALS_PER_PAYLOAD - 1.', calls: [], params: 'state, withdrawal_index, prior_withdrawals', file: 'beacon-chain.md' },
   { name: 'get_builders_sweep_withdrawals', type: 'new', category: 'withdrawal', desc: 'Sweep-style withdrawals from builders whose withdrawable_epoch has passed. Rotates through builder list for fairness.', calls: [], params: 'state, withdrawal_index, prior_withdrawals', file: 'beacon-chain.md' },
   { name: 'apply_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Applies withdrawal list. Now handles both builder indices (decreases builder balance) and validator indices.', calls: ['is_builder_index'], params: 'state, withdrawals', file: 'beacon-chain.md' },
-  { name: 'is_parent_block_full', type: 'new', category: 'withdrawal', desc: 'Returns true if the latest execution payload bid block_hash matches the latest_block_hash (i.e., payload was delivered).', calls: [], params: 'state', file: 'beacon-chain.md' },
+  { name: 'is_parent_block_full', type: 'new', category: 'withdrawal', desc: 'Compares state.latest_execution_payload_bid.block_hash == state.latest_block_hash. True means the builder delivered the payload for the parent slot.', calls: [], params: 'state', file: 'beacon-chain.md' },
+  { name: 'update_payload_expected_withdrawals', type: 'new', category: 'withdrawal', desc: 'Caches the computed expected withdrawals into state.payload_expected_withdrawals for later verification by process_execution_payload.', calls: [], params: 'state, withdrawals', file: 'beacon-chain.md' },
+  { name: 'update_builder_pending_withdrawals', type: 'new', category: 'withdrawal', desc: 'Removes processed builder withdrawals from the pending list.', calls: [], params: 'state, count', file: 'beacon-chain.md' },
+  { name: 'update_next_withdrawal_builder_index', type: 'new', category: 'withdrawal', desc: 'Updates the builder sweep index after processing builder sweep withdrawals.', calls: [], params: 'state, count', file: 'beacon-chain.md' },
 
   // MODIFIED - Attestation
-  { name: 'process_attestation', type: 'modified', category: 'attestation', desc: 'Now tracks weights for pending builder payments. Same-slot attestations contribute to PTC quorum weight using effective balance.', calls: ['is_attestation_same_slot'], params: 'state, attestation', file: 'beacon-chain.md' },
+  { name: 'process_attestation', type: 'modified', category: 'attestation', desc: 'Now tracks builder payment weight. For same-slot attestations: when any new participation flag is set and payment amount > 0, the validator\'s effective_balance is added to payment.weight. Each validator contributes exactly once per slot. data.index encodes payload availability (0 or 1, matched against execution_payload_availability).', calls: ['is_attestation_same_slot'], params: 'state, attestation', file: 'beacon-chain.md' },
   { name: 'is_attestation_same_slot', type: 'new', category: 'attestation', desc: 'Checks if attestation is for the slot where the block was proposed (not a historical slot).', calls: [], params: 'state, data', file: 'beacon-chain.md' },
 
-  // MODIFIED - Deposits
-  { name: 'process_deposit_request', type: 'modified', category: 'deposit', desc: 'Distinguishes builder vs validator deposits. Builder deposits (BUILDER_WITHDRAWAL_PREFIX) applied immediately; validator deposits queued.', calls: ['apply_deposit_for_builder','apply_deposit'], params: 'state, deposit_request', file: 'beacon-chain.md' },
+  // Deposits - MOVED to process_execution_payload
+  { name: 'process_deposit_request', type: 'modified', category: 'deposit', desc: 'Distinguishes builder vs validator deposits. Builder deposits (BUILDER_WITHDRAWAL_PREFIX) applied immediately; validator deposits queued. NOTE: called from process_execution_payload (not process_operations).', calls: ['apply_deposit_for_builder','apply_deposit'], params: 'state, deposit_request', file: 'beacon-chain.md' },
+  { name: 'process_withdrawal_request', type: 'modified', category: 'deposit', desc: 'Processes withdrawal requests from the execution layer. Called from process_execution_payload, not process_operations.', calls: [], params: 'state, withdrawal_request', file: 'beacon-chain.md' },
+  { name: 'process_consolidation_request', type: 'modified', category: 'deposit', desc: 'Processes consolidation requests from the execution layer. Called from process_execution_payload, not process_operations.', calls: [], params: 'state, consolidation_request', file: 'beacon-chain.md' },
 
   // MODIFIED - Exits
   { name: 'process_voluntary_exit', type: 'modified', category: 'exit', desc: 'Now handles both builder and validator exits. Builders must have no pending withdrawals before exiting.', calls: ['is_builder_index','initiate_builder_exit'], params: 'state, signed_voluntary_exit', file: 'beacon-chain.md' },
@@ -1012,6 +1093,11 @@ const FUNCTIONS = [
   { name: 'convert_builder_index_to_validator_index', type: 'new', category: 'helper', desc: 'Converts a BuilderIndex to ValidatorIndex by OR-ing with BUILDER_INDEX_FLAG.', calls: [], params: 'builder_index', file: 'beacon-chain.md' },
   { name: 'convert_validator_index_to_builder_index', type: 'new', category: 'helper', desc: 'Converts a ValidatorIndex back to BuilderIndex by AND-ing with NOT BUILDER_INDEX_FLAG.', calls: [], params: 'validator_index', file: 'beacon-chain.md' },
   { name: 'is_builder_withdrawal_credential', type: 'new', category: 'helper', desc: 'Checks if withdrawal_credentials starts with BUILDER_WITHDRAWAL_PREFIX (0x03).', calls: [], params: 'withdrawal_credentials', file: 'beacon-chain.md' },
+  { name: 'is_pending_validator', type: 'new', category: 'helper', desc: 'Checks if a pending deposit with valid signature exists for the given pubkey.', calls: [], params: 'state, pubkey', file: 'beacon-chain.md' },
+  { name: 'compute_proposer_indices', type: 'new', category: 'helper', desc: 'Computes the proposer for each slot in the current epoch.', calls: [], params: 'state', file: 'beacon-chain.md' },
+  { name: 'get_next_sync_committee_indices', type: 'modified', category: 'helper', desc: 'Gets validators for next sync committee using balance-weighted selection (changed from previous method).', calls: ['compute_balance_weighted_selection'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'get_attestation_participation_flag_indices', type: 'modified', category: 'attestation', desc: 'Determines which participation flags an attestation qualifies for. Now considers payload availability.', calls: [], params: 'state, data, inclusion_delay', file: 'beacon-chain.md' },
+  { name: 'process_proposer_slashing', type: 'modified', category: 'block', desc: 'Processes proposer slashing. Modified to handle builder proposer slashings.', calls: [], params: 'state, proposer_slashing', file: 'beacon-chain.md' },
 
   // Fork
   { name: 'upgrade_to_gloas', type: 'new', category: 'fork', desc: 'Migrates state from Fulu to Gloas. Removes execution_payload_header, adds builder registry, PTC window, payment queues, and all new fields.', calls: ['initialize_ptc_window','onboard_builders_from_pending_deposits'], params: 'pre: fulu.BeaconState', file: 'fork.md' },
@@ -1019,29 +1105,30 @@ const FUNCTIONS = [
   { name: 'onboard_builders_from_pending_deposits', type: 'new', category: 'fork', desc: 'At fork activation, processes any pending deposits with builder credentials and creates builder registry entries.', calls: ['apply_deposit_for_builder'], params: 'state', file: 'fork.md' },
 
   // Fork choice
-  { name: 'on_block', type: 'modified', category: 'forkchoice', desc: 'Fork choice on_block handler. Now tracks payload availability and status per block in the fork choice store.', calls: [], params: 'store, signed_block', file: 'fork-choice.md' },
-  { name: 'on_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Handles execution payload envelope arrival. Updates payload status from PENDING to FULL in fork choice.', calls: [], params: 'store, envelope', file: 'fork-choice.md' },
-  { name: 'on_payload_attestation_message', type: 'new', category: 'forkchoice', desc: 'Processes PTC attestation messages about payload timeliness. Tracks per-payload-root availability votes.', calls: [], params: 'store, message', file: 'fork-choice.md' },
-  { name: 'get_head', type: 'modified', category: 'forkchoice', desc: 'Modified to weight blocks by payload status. Blocks with full payloads are preferred in the canonical chain selection.', calls: [], params: 'store', file: 'fork-choice.md' },
-  { name: 'update_latest_messages', type: 'modified', category: 'forkchoice', desc: 'Now tracks attestations per-slot instead of per-epoch. Includes payload_present boolean in LatestMessage.', calls: [], params: 'store, attesting_indices, ...', file: 'fork-choice.md' },
+  { name: 'on_block', type: 'modified', category: 'forkchoice', desc: 'Fork choice on_block handler. Now tracks payload status (PENDING/EMPTY/FULL) per block in the fork choice store.', calls: [], params: 'store, signed_block', file: 'fork-choice.md' },
+  { name: 'on_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Handles execution payload envelope arrival. Triggers process_execution_payload (state transition #2). Updates payload status from PENDING to FULL in fork choice.', calls: ['process_execution_payload'], params: 'store, envelope', file: 'fork-choice.md' },
+  { name: 'on_payload_attestation_message', type: 'new', category: 'forkchoice', desc: 'Processes PTC attestation messages in fork choice. Updates two vote arrays per block: payload_timeliness_vote (from payload_present) and payload_data_availability_vote (from blob_data_available). Does NOT affect beacon state directly.', calls: [], params: 'store, ptc_message, is_from_block', file: 'fork-choice.md' },
+  { name: 'get_head', type: 'modified', category: 'forkchoice', desc: 'LMD-GHOST with payload awareness. Sorts children by (weight, root, payload_status_tiebreaker). PENDING nodes get attestation-based weight; FULL nodes in current slot get weight 0 (already canonical). Tie-breaker favors FULL > PENDING > EMPTY.', calls: ['get_weight','get_payload_status_tiebreaker'], params: 'store', file: 'fork-choice.md' },
+  { name: 'get_weight', type: 'modified', category: 'forkchoice', desc: 'Calculates fork-choice weight for a node. PENDING nodes or non-current-slot nodes get attestation_score + proposer_boost. Current-slot FULL nodes return 0.', calls: [], params: 'store, node', file: 'fork-choice.md' },
+  { name: 'get_payload_status_tiebreaker', type: 'new', category: 'forkchoice', desc: 'Returns a numeric tie-breaker value based on payload status: FULL > PENDING > EMPTY.', calls: [], params: 'store, child', file: 'fork-choice.md' },
+  { name: 'update_latest_messages', type: 'modified', category: 'forkchoice', desc: 'Now tracks attestations per-slot instead of per-epoch. LatestMessage includes payload_present boolean.', calls: [], params: 'store, attesting_indices, ...', file: 'fork-choice.md' },
 
   // Other
   { name: 'process_randao', type: 'core', category: 'block', desc: 'Processes RANDAO reveal from block body. Mixes in new randomness for validator shuffling.', calls: [], params: 'state, body', file: 'beacon-chain.md' },
   { name: 'process_eth1_data', type: 'core', category: 'block', desc: 'Processes Eth1 data votes from the block body.', calls: [], params: 'state, body', file: 'beacon-chain.md' },
   { name: 'process_sync_aggregate', type: 'core', category: 'block', desc: 'Processes sync committee aggregate signature and distributes rewards.', calls: [], params: 'state, sync_aggregate', file: 'beacon-chain.md' },
-  { name: 'get_payload_attestation_due_ms', type: 'new', category: 'ptc', desc: 'Returns deadline for PTC members to attest to payload timeliness: 75% of slot duration (9 seconds into 12-second slot).', calls: [], params: 'epoch', file: 'validator.md' },
 ];
 
 const SLOT_EVENTS = [
-  { time: '0s', event: 'Proposer publishes beacon block with signed execution payload bid', actor: 'proposer', detail: 'The proposer has selected a bid from a builder. The block body contains signed_execution_payload_bid instead of a full execution payload. This triggers process_block() on receiving nodes.', fns: ['process_block', 'process_execution_payload_bid'] },
+  { time: '0s', event: 'Proposer publishes beacon block with signed execution payload bid', actor: 'proposer', detail: 'The proposer has selected a bid from a builder. The block body contains signed_execution_payload_bid instead of a full execution payload. This triggers state transition #1: process_block() on receiving nodes.', fns: ['process_block', 'process_execution_payload_bid'] },
   { time: '0-1s', event: 'Block propagates through gossip network', actor: 'proposer', detail: 'The beacon block is gossiped via the beacon_block topic on the P2P network. Validators begin verifying the block header and bid validity.', fns: [] },
-  { time: '1-2s', event: 'Builder publishes execution payload envelope', actor: 'builder', detail: 'The builder whose bid was included delivers the actual execution payload as a separate message. This includes all transactions, state root, and receipt root.', fns: ['on_execution_payload_envelope'] },
-  { time: '2-4s', event: 'Execution payload propagates and is validated', actor: 'builder', detail: 'Nodes receive the payload envelope and validate it against the bid (block_hash must match). Payload status transitions from PENDING to FULL in fork choice.', fns: [] },
-  { time: '4s', event: 'Attesters cast votes (1/3 of slot)', actor: 'attester', detail: 'Committee attesters vote on the head of the chain. Their attestations now include a signal about payload availability, which contributes to the payment weight for the builder.', fns: ['process_attestation', 'is_attestation_same_slot'] },
-  { time: '4-8s', event: 'Attestation aggregation', actor: 'attester', detail: 'Attestations are aggregated by aggregators in each committee. The aggregated attestations will be included in the next block.', fns: [] },
-  { time: '9s', event: 'PTC attestation deadline (75% of slot)', actor: 'ptc', detail: 'The 512 PTC members must attest to payload timeliness by this deadline. They sign whether the payload was present, absent, or withheld.', fns: ['get_payload_attestation_due_ms', 'compute_ptc'] },
-  { time: '9-12s', event: 'PTC attestations propagate', actor: 'ptc', detail: 'PTC attestation messages are gossiped. These are processed by on_payload_attestation_message in fork choice, tracking per-payload availability votes.', fns: ['on_payload_attestation_message', 'process_payload_attestation'] },
-  { time: '12s', event: 'Next slot begins', actor: 'proposer', detail: 'The next slot starts. The next proposer builds a block that includes the previous slot\'s payload attestations, which will be processed by process_payload_attestation.', fns: ['process_slot'] },
+  { time: '1-2s', event: 'Builder publishes execution payload envelope', actor: 'builder', detail: 'The builder delivers a SignedExecutionPayloadEnvelope containing the actual execution payload with transactions, plus execution_requests (deposits, withdrawals, consolidations). This triggers state transition #2: process_execution_payload.', fns: ['on_execution_payload_envelope', 'process_execution_payload'] },
+  { time: '2-3s', event: 'Payload validated and execution requests processed', actor: 'builder', detail: 'Nodes verify envelope signature (verify_execution_payload_envelope_signature), check consistency with committed bid (block_hash, builder_index, gas_limit, prev_randao), verify withdrawals match state.payload_expected_withdrawals, run execution engine, then process deposit/withdrawal/consolidation requests. State: latest_block_hash and execution_payload_availability updated. Fork-choice: PENDING → FULL.', fns: ['verify_execution_payload_envelope_signature', 'process_deposit_request', 'process_withdrawal_request', 'process_consolidation_request'] },
+  { time: '3s', event: 'Attesters cast votes (25% of slot = ATTESTATION_DUE_BPS_GLOAS)', actor: 'attester', detail: 'Committee attesters vote on the head of the chain. attestation.data.index encodes payload availability (matched against execution_payload_availability[slot]). Same-slot attestations where new participation flags are set add the validator\'s effective_balance to the builder pending payment weight. Each validator contributes weight exactly once per slot.', fns: ['process_attestation', 'is_attestation_same_slot'] },
+  { time: '3-8s', event: 'Attestation aggregation', actor: 'attester', detail: 'Attestations are aggregated by aggregators in each committee. The aggregated attestations will be included in the next block.', fns: [] },
+  { time: '9s', event: 'PTC attestation deadline (75% of slot)', actor: 'ptc', detail: 'The 512 PTC members attest with PayloadAttestationData containing two booleans: payload_present (was payload delivered?) and blob_data_available (are blobs available?). These votes update fork-choice store arrays (payload_timeliness_vote and payload_data_availability_vote), NOT beacon state directly.', fns: ['compute_ptc', 'get_ptc'] },
+  { time: '9-12s', event: 'PTC attestations propagate via fork choice', actor: 'ptc', detail: 'PTC messages are processed by on_payload_attestation_message in fork choice. Each PTC member\'s vote updates two arrays: payload_timeliness_vote[ptc_index] = payload_present, payload_data_availability_vote[ptc_index] = blob_data_available. These are used by is_payload_timely() and is_payload_data_available() with a threshold of >256/512.', fns: ['on_payload_attestation_message'] },
+  { time: '12s', event: 'Next slot begins', actor: 'proposer', detail: 'The next slot starts. The next proposer builds a block that includes the previous slot\'s payload attestations in the block body, which will be processed by process_payload_attestation in state transition #1.', fns: ['process_slot', 'process_payload_attestation'] },
 ];
 
 const STATE_FIELDS = [
@@ -1064,8 +1151,8 @@ const STATE_FIELDS = [
   // Gloas new fields
   { name: 'builders', type: 'List[Builder, BUILDER_REGISTRY_LIMIT]', status: 'new', desc: 'On-chain registry of builders. Each builder has pubkey, version, execution_address, balance, deposit_epoch, withdrawable_epoch. Up to 2^40 builders.' },
   { name: 'next_withdrawal_builder_index', type: 'BuilderIndex', status: 'new', desc: 'Current position in the builder sweep withdrawal rotation. Incremented as builders are processed.' },
-  { name: 'execution_payload_availability', type: 'Vector[uint8, SLOTS_PER_HISTORICAL_ROOT]', status: 'new', desc: 'Tracks payload status (available/unavailable) per slot. Reset each slot in process_slot. Used by is_parent_block_full.' },
-  { name: 'builder_pending_payments', type: 'Vector[BuilderPendingPayment, 2*SLOTS_PER_EPOCH]', status: 'new', desc: 'Pending payments from proposers to builders. Indexed by slot within a 2-epoch window. Finalized at epoch boundary if PTC quorum met.' },
+  { name: 'execution_payload_availability', type: 'Vector[uint8, SLOTS_PER_HISTORICAL_ROOT]', status: 'new', desc: 'Tracks payload status per slot (0=empty, 1=available). Set to 1 by process_execution_payload when payload arrives. Used in process_attestation to match attestation.data.index against payload availability for non-same-slot attestations. Reset each slot in process_slot.' },
+  { name: 'builder_pending_payments', type: 'Vector[BuilderPendingPayment, 2*SLOTS_PER_EPOCH]', status: 'new', desc: 'Pending payments from proposers to builders. Indexed by slot within a 2-epoch window. Payment weight accumulated from same-slot attestations in process_attestation. Finalized at epoch boundary by process_builder_pending_payments if weight >= get_builder_payment_quorum_threshold.' },
   { name: 'builder_pending_withdrawals', type: 'List[BuilderPendingWithdrawal]', status: 'new', desc: 'Queue of confirmed builder withdrawals waiting to be processed. Filled from finalized payments and builder exits.' },
   { name: 'latest_execution_payload_bid', type: 'ExecutionPayloadBid', status: 'new', desc: 'The most recent execution payload bid. Replaces latest_execution_payload_header. Contains block_hash, builder_index, value, blob commitments.' },
   { name: 'payload_expected_withdrawals', type: 'List[Withdrawal]', status: 'new', desc: 'Expected withdrawals for the current execution payload. Used to validate payload contents.' },
@@ -1085,17 +1172,28 @@ const CALL_GRAPHS = {
           'is_parent_block_full',
           { 'get_expected_withdrawals': ['get_builder_withdrawals','get_builders_sweep_withdrawals'] },
           'apply_withdrawals',
+          'update_payload_expected_withdrawals',
         ]},
-        { 'process_execution_payload_bid': ['is_active_builder','can_builder_cover_bid'] },
+        { 'process_execution_payload_bid': ['verify_execution_payload_bid_signature','is_active_builder','can_builder_cover_bid'] },
         'process_randao',
         'process_eth1_data',
         { 'process_operations': [
           { 'process_attestation': ['is_attestation_same_slot'] },
           { 'process_payload_attestation': ['get_indexed_payload_attestation'] },
-          'process_deposit_request',
           'process_voluntary_exit',
         ]},
         'process_sync_aggregate',
+      ]
+    }
+  },
+  payload: {
+    root: 'process_execution_payload',
+    tree: {
+      'process_execution_payload': [
+        'verify_execution_payload_envelope_signature',
+        'process_deposit_request',
+        'process_withdrawal_request',
+        'process_consolidation_request',
       ]
     }
   },
@@ -1193,7 +1291,7 @@ const BLOCK_PHASE_DETAILS = {
     title: 'process_withdrawals(state)',
     badge: 'modified',
     checks: ['is_parent_block_full(state) - RETURNS EARLY if parent had no payload', 'get_expected_withdrawals(state) computes the full withdrawal list'],
-    stateWrites: ['Validator/builder balances decreased', 'next_withdrawal_validator_index updated', 'next_withdrawal_builder_index updated (NEW)', 'builder_pending_withdrawals dequeued (NEW)'],
+    stateWrites: ['Validator/builder balances decreased', 'next_withdrawal_validator_index updated', 'next_withdrawal_builder_index updated (NEW)', 'builder_pending_withdrawals dequeued (NEW)', 'state.payload_expected_withdrawals cached via update_payload_expected_withdrawals (NEW)'],
     fns: [
       { name: 'process_withdrawals', type: 'modified' },
       { name: 'is_parent_block_full', type: 'new' },
@@ -1220,15 +1318,15 @@ const BLOCK_PHASE_DETAILS = {
     stateWrites: [
       'state.builder_pending_payments[slot_index] = BuilderPendingPayment(builder_index, proposer_index, amount, weight=0)',
       'state.latest_execution_payload_bid = bid',
-      'state.payload_expected_withdrawals set from get_expected_withdrawals()',
     ],
     fns: [
       { name: 'process_execution_payload_bid', type: 'new' },
+      { name: 'verify_execution_payload_bid_signature', type: 'new' },
       { name: 'is_active_builder', type: 'new' },
       { name: 'can_builder_cover_bid', type: 'new' },
       { name: 'get_pending_balance_to_withdraw_for_builder', type: 'new' },
     ],
-    note: 'This is THE core Gloas function. It replaces process_execution_payload which validated the full payload in previous forks. Now we only validate the bid - the actual payload is delivered out-of-band by the builder and validated separately.'
+    note: 'This is one of two core Gloas state transitions. The bid is validated here (state transition #1), but the actual payload is delivered and processed separately by process_execution_payload (state transition #2). payload_expected_withdrawals is set by process_withdrawals via update_payload_expected_withdrawals, not here.'
   },
   randao: {
     title: 'process_randao(state, body)',
@@ -1253,8 +1351,7 @@ const BLOCK_PHASE_DETAILS = {
     stateWrites: [
       'Slashings applied to validator balances/statuses',
       'Attestation participation flags updated + payment weight tracked (MODIFIED)',
-      'Deposits applied (MODIFIED: builder vs validator routing)',
-      'Exits initiated (MODIFIED: builder exits)',
+      'Exits initiated (MODIFIED: builder exits via is_builder_index)',
       'Payload attestation PTC votes recorded (NEW)',
     ],
     fns: [
@@ -1264,12 +1361,10 @@ const BLOCK_PHASE_DETAILS = {
       { name: 'process_payload_attestation', type: 'new' },
       { name: 'get_indexed_payload_attestation', type: 'new' },
       { name: 'is_valid_indexed_payload_attestation', type: 'new' },
-      { name: 'process_deposit_request', type: 'modified' },
-      { name: 'apply_deposit_for_builder', type: 'new' },
       { name: 'process_voluntary_exit', type: 'modified' },
       { name: 'initiate_builder_exit', type: 'new' },
     ],
-    note: 'Three key changes: (1) Attestations now track whether the attester saw the payload - same-slot attestations with payload flag add effective_balance to the pending payment weight. (2) Deposits with BUILDER_WITHDRAWAL_PREFIX (0x03) are routed to the builder registry instead of validator registry. (3) payload_attestations from PTC members (for the PREVIOUS slot) are validated and recorded.'
+    note: 'Key changes: (1) REMOVED from process_operations: process_deposit_request, process_withdrawal_request, process_consolidation_request — these are now processed in process_execution_payload (state transition #2) from the envelope\'s execution_requests. (2) Attestations track payment weight: same-slot attestations with new participation flags add effective_balance to builder_pending_payments[slot].weight. data.index encodes payload availability (matched vs execution_payload_availability[slot]). (3) ADDED: payload_attestations from PTC members for the PREVIOUS slot are validated and recorded.'
   },
   sync: {
     title: 'process_sync_aggregate(state, sync_aggregate)',
