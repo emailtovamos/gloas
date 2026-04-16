@@ -471,7 +471,7 @@
       </div>
       <div class="card" style="border-left: 4px solid var(--pink);">
         <h3 style="font-size:15px;">Payload Timeliness Committee</h3>
-        <p style="font-size:13px; color:var(--text2); line-height:1.5;">512 validators are selected per slot (balance-weighted) to attest whether the execution payload was delivered on time. Their votes determine if the builder gets paid.</p>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">512 validators are selected per slot (balance-weighted) to attest whether the execution payload was delivered on time. Their votes (payload_present, blob_data_available) update fork-choice store arrays only &mdash; they do not directly affect builder payment.</p>
         <div style="margin-top:12px;">
           <span class="fn-tag new" onclick="showFnModal('compute_ptc')">compute_ptc</span>
           <span class="fn-tag new" onclick="showFnModal('process_payload_attestation')">process_payload_attestation</span>
@@ -479,7 +479,7 @@
       </div>
       <div class="card" style="border-left: 4px solid var(--green);">
         <h3 style="font-size:15px;">Builder Payments & Withdrawals</h3>
-        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Payments flow from proposer to builder through a two-phase commit: pending payment recorded at block time, finalized after PTC quorum. Withdrawals sweep both builders and validators.</p>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Payments flow from proposer to builder: pending payment recorded at block time, weight accumulated from regular same-slot attestations, finalized at epoch boundary if weight &ge; get_builder_payment_quorum_threshold. Withdrawals sweep both builders and validators.</p>
         <div style="margin-top:12px;">
           <span class="fn-tag new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
           <span class="fn-tag modified" onclick="showFnModal('process_withdrawals')">process_withdrawals</span>
@@ -495,7 +495,7 @@
       </div>
       <div class="card" style="border-left: 4px solid var(--orange);">
         <h3 style="font-size:15px;">Fork Choice Changes</h3>
-        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Fork choice models three payload states: PENDING, EMPTY, FULL. get_head sorts by (weight, root, payload_status_tiebreaker) favoring FULL. PTC votes update two fork-choice arrays: payload_timeliness_vote and payload_data_availability_vote.</p>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Fork choice models three payload states: PENDING, EMPTY, FULL. get_head sorts children by (get_weight, root, get_payload_status_tiebreaker) &mdash; payload status is a tie-breaker, not a primary weight factor. PTC votes update two fork-choice arrays: payload_timeliness_vote and payload_data_availability_vote.</p>
         <div style="margin-top:12px;">
           <span class="fn-tag new" onclick="showFnModal('on_execution_payload_envelope')">on_execution_payload_envelope</span>
           <span class="fn-tag new" onclick="showFnModal('on_payload_attestation_message')">on_payload_attestation_message</span>
