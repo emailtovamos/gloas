@@ -387,19 +387,19 @@
   .drawer-cols ul li { margin-bottom: 2px; }
 
   /* VISUAL WALKTHROUGH */
-  .vw-scene { position: relative; min-height: 420px; background: var(--bg); padding: 0; }
-  .vw-actors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border-bottom: 2px solid var(--border); }
+  .vw-scene { position: relative; background: var(--bg); padding: 0; }
+  .vw-actors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border-bottom: 2px solid var(--border); position: sticky; top: 56px; z-index: 5; background: var(--bg); }
   .vw-actor { text-align: center; padding: 14px 8px 10px; border-right: 1px solid var(--border); }
   .vw-actor:last-child { border-right: none; }
   .vw-actor-icon { font-size: 22px; margin-bottom: 4px; }
   .vw-actor-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); }
-  .vw-messages { position: relative; min-height: 340px; padding: 12px 0; }
-  .vw-msg { position: absolute; display: flex; align-items: center; gap: 0; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+  .vw-messages { position: relative; padding: 12px 0; }
+  .vw-msg { position: absolute; display: flex; align-items: center; gap: 0; opacity: 0; transition: opacity .4s ease; pointer-events: none; height: 2px; }
   .vw-msg.visible { opacity: 1; pointer-events: auto; }
   .vw-msg-line { height: 2px; flex: 1; position: relative; }
   .vw-msg-line::after { content: ''; position: absolute; right: -5px; top: -4px; border: 5px solid transparent; border-left-color: var(--accent); }
   .vw-msg-line.left::after { right: auto; left: -5px; border-left-color: transparent; border-right-color: var(--accent); }
-  .vw-msg-label { position: absolute; padding: 4px 8px; border-radius: 5px; font-size: 10px; font-weight: 600; white-space: nowrap; z-index: 2; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  .vw-msg-label { position: absolute; padding: 4px 8px; border-radius: 5px; font-size: 10px; font-weight: 600; white-space: nowrap; z-index: 2; }
   .vw-msg-label.consensus { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
   .vw-msg-label.forkchoice { background: rgba(236,72,153,.15); color: var(--pink); border: 1px solid rgba(236,72,153,.3); }
   .vw-msg-label.p2p { background: rgba(99,102,241,.15); color: var(--accent2); border: 1px solid rgba(99,102,241,.3); }
@@ -409,9 +409,10 @@
   .vw-status-badge.full { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
   .vw-status-badge.pending { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
   .vw-status-badge.empty { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+  .vw-msg.transition { height: 3px; }
   .vw-msg.transition .vw-msg-line { background: var(--orange) !important; height: 3px; }
-  .vw-msg.transition .vw-msg-label { background: rgba(249,115,22,.2); color: var(--orange); border-color: var(--orange); font-weight: 700; font-size: 11px; max-width: none; }
-  .vw-slot-marker { position: absolute; left: 0; right: 0; padding: 4px 16px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); border-top: 1px dashed var(--border); pointer-events: none; }
+  .vw-msg.transition .vw-msg-label { background: rgba(249,115,22,.2); color: var(--orange); border-color: var(--orange); font-weight: 700; font-size: 11px; }
+  .vw-slot-marker { position: absolute; left: 0; right: 0; padding: 4px 16px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); border-top: 1px dashed var(--border); pointer-events: none; z-index: 3; }
   @keyframes vwPulse { 0% { box-shadow: 0 0 0 0 rgba(99,102,241,.4); } 70% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } }
   .vw-actor.active { animation: vwPulse 1s ease; }
   .vw-actor.active .vw-actor-name { color: var(--accent2); }
@@ -696,7 +697,7 @@
     <h2>Visual Walkthrough</h2>
     <p class="desc">An animated, visual version of the worked example. Watch messages flow between actors, see state changes happen in real-time, and track the three slot outcomes (FULL, PENDING, EMPTY) visually.</p>
 
-    <div class="card" style="padding:0; overflow:hidden;">
+    <div class="card" style="padding:0; overflow:visible;">
       <!-- Animated flow diagram -->
       <div class="vw-scene" id="vw-scene">
         <!-- Actor columns -->
@@ -3887,23 +3888,23 @@ function renderVwScene() {
   document.querySelectorAll('[data-vw-slot]').forEach(b => b.classList.toggle('active', b.dataset.vwSlot === vwSlot));
 
   // Build message rows
+  const ROW_H = 66;
   let html = '';
   let lastSlotLabel = '';
   scenario.steps.forEach((step, i) => {
-    const y = 16 + i * 54;
+    const y = 24 + i * ROW_H;
     const visible = i <= vwStepIdx ? 'visible' : '';
 
     // Slot boundary markers
     if (step.slotLabel && step.slotLabel !== lastSlotLabel) {
-      html += `<div class="vw-slot-marker ${visible}" style="top:${y - 20}px;">${step.slotLabel}</div>`;
+      html += `<div class="vw-slot-marker ${visible}" style="top:${y - 22}px;">${step.slotLabel}</div>`;
       lastSlotLabel = step.slotLabel;
     }
 
     if (step.isTransition) {
-      // Full-width transition bar
       html += `<div class="vw-msg transition ${visible}" style="left:20px; right:20px; top:${y}px;">
         <div class="vw-msg-line" style="background:var(--orange);"></div>
-        <div class="vw-msg-label consensus" style="top:-16px; left:50%; transform:translateX(-50%); background:rgba(249,115,22,.15); color:var(--orange); border-color:var(--orange); max-width:none;">${step.label}</div>
+        <div class="vw-msg-label consensus" style="top:6px; left:50%; transform:translateX(-50%); background:rgba(249,115,22,.15); color:var(--orange); border-color:var(--orange);">${step.label}</div>
       </div>`;
     } else {
       const fromX = getVwActorX(step.from);
@@ -3915,12 +3916,12 @@ function renderVwScene() {
 
       html += `<div class="vw-msg ${visible}" style="left:${minX}px; right:${sceneW - maxX}px; top:${y}px;">
         <div class="vw-msg-line ${isLeft ? 'left' : ''}" style="background:${lineColor};"></div>
-        <div class="vw-msg-label ${step.type}" style="top:-16px; left:50%; transform:translateX(-50%);">${step.label}</div>
+        <div class="vw-msg-label ${step.type}" style="top:6px; left:50%; transform:translateX(-50%);">${step.label}</div>
       </div>`;
     }
   });
   msgContainer.innerHTML = html;
-  msgContainer.style.minHeight = (scenario.steps.length * 54 + 40) + 'px';
+  msgContainer.style.minHeight = (scenario.steps.length * ROW_H + 40) + 'px';
 
   // Highlight active actors
   document.querySelectorAll('.vw-actor').forEach(a => a.classList.remove('active'));
