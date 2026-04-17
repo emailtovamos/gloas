@@ -386,6 +386,39 @@
   .drawer-cols ul { font-size: 11px; color: var(--text); line-height: 1.7; padding-left: 14px; }
   .drawer-cols ul li { margin-bottom: 2px; }
 
+  /* VISUAL WALKTHROUGH */
+  .vw-scene { position: relative; min-height: 420px; background: var(--bg); padding: 0; }
+  .vw-actors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; border-bottom: 2px solid var(--border); }
+  .vw-actor { text-align: center; padding: 14px 8px 10px; border-right: 1px solid var(--border); }
+  .vw-actor:last-child { border-right: none; }
+  .vw-actor-icon { font-size: 22px; margin-bottom: 4px; }
+  .vw-actor-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); }
+  .vw-messages { position: relative; min-height: 340px; padding: 12px 0; }
+  .vw-msg { position: absolute; display: flex; align-items: center; gap: 0; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+  .vw-msg.visible { opacity: 1; pointer-events: auto; }
+  .vw-msg-line { height: 2px; flex: 1; position: relative; }
+  .vw-msg-line::after { content: ''; position: absolute; right: -5px; top: -4px; border: 5px solid transparent; border-left-color: var(--accent); }
+  .vw-msg-line.left::after { right: auto; left: -5px; border-left-color: transparent; border-right-color: var(--accent); }
+  .vw-msg-label { position: absolute; padding: 4px 8px; border-radius: 5px; font-size: 10px; font-weight: 600; white-space: nowrap; z-index: 2; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  .vw-msg-label.consensus { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+  .vw-msg-label.forkchoice { background: rgba(236,72,153,.15); color: var(--pink); border: 1px solid rgba(236,72,153,.3); }
+  .vw-msg-label.p2p { background: rgba(99,102,241,.15); color: var(--accent2); border: 1px solid rgba(99,102,241,.3); }
+  .vw-msg-label.exec { background: rgba(6,182,212,.15); color: var(--cyan); border: 1px solid rgba(6,182,212,.3); }
+  .vw-msg-label.payment { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
+  .vw-status-badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .vw-status-badge.full { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+  .vw-status-badge.pending { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
+  .vw-status-badge.empty { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+  @keyframes vwPulse { 0% { box-shadow: 0 0 0 0 rgba(99,102,241,.4); } 70% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } }
+  .vw-actor.active { animation: vwPulse 1s ease; }
+  .vw-actor.active .vw-actor-name { color: var(--accent2); }
+  @media (max-width: 768px) {
+    .vw-actors { grid-template-columns: repeat(3, 1fr); }
+    .vw-scene { min-height: 500px; }
+    #vw-beacon-state, #vw-fc-store, #vw-detail-panel { grid-column: 1 / -1; }
+    div:has(> #vw-beacon-state) { grid-template-columns: 1fr; }
+  }
+
   /* WORKED EXAMPLE */
   .we-strip { display: grid; grid-template-columns: repeat(8, minmax(120px, 1fr)); gap: 10px; }
   .we-strip-item { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 12px 10px; min-height: 88px; }
@@ -507,6 +540,7 @@
   <div class="tabs" id="tabs">
     <div class="tab active" data-view="overview">Overview</div>
     <div class="tab" data-view="worked-example">Worked Example</div>
+    <div class="tab" data-view="visual-walkthrough">Visual Walkthrough</div>
     <div class="tab" data-view="block-lifecycle">Block Lifecycle</div>
     <div class="tab" data-view="slot-timeline">Slot Timeline</div>
     <div class="tab" data-view="call-graph">Call Graph</div>
@@ -651,6 +685,58 @@
     <div class="card" style="margin-top:16px;">
       <h3 style="font-size:15px;">Branch Comparison</h3>
       <div class="we-comparison" id="worked-comparison"></div>
+    </div>
+  </div>
+
+  <!-- VISUAL WALKTHROUGH -->
+  <div class="view" id="view-visual-walkthrough">
+    <h2>Visual Walkthrough</h2>
+    <p class="desc">An animated, visual version of the worked example. Watch messages flow between actors, see state changes happen in real-time, and track the three slot outcomes (FULL, PENDING, EMPTY) visually.</p>
+
+    <div class="card" style="padding:0; overflow:hidden;">
+      <!-- Animated flow diagram -->
+      <div class="vw-scene" id="vw-scene">
+        <!-- Actor columns -->
+        <div class="vw-actors">
+          <div class="vw-actor" data-actor="users"><div class="vw-actor-icon">&#128100;</div><div class="vw-actor-name">Users</div></div>
+          <div class="vw-actor" data-actor="builder"><div class="vw-actor-icon">&#9874;</div><div class="vw-actor-name">Builder</div></div>
+          <div class="vw-actor" data-actor="proposer"><div class="vw-actor-icon">&#9733;</div><div class="vw-actor-name">Proposer</div></div>
+          <div class="vw-actor" data-actor="nodes"><div class="vw-actor-icon">&#9741;</div><div class="vw-actor-name">Nodes</div></div>
+          <div class="vw-actor" data-actor="attesters"><div class="vw-actor-icon">&#10003;</div><div class="vw-actor-name">Attesters</div></div>
+          <div class="vw-actor" data-actor="ptc"><div class="vw-actor-icon">&#9784;</div><div class="vw-actor-name">PTC</div></div>
+        </div>
+        <!-- Message area rendered by JS -->
+        <div class="vw-messages" id="vw-messages"></div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div style="display:flex; align-items:center; gap:12px; margin:16px 0; flex-wrap:wrap;">
+      <div class="filters" id="vw-slot-btns">
+        <button class="filter-btn active" data-vw-slot="a">Slot A &mdash; FULL</button>
+        <button class="filter-btn" data-vw-slot="b">Slot B &mdash; PENDING</button>
+        <button class="filter-btn" data-vw-slot="c">Slot C &mdash; EMPTY</button>
+      </div>
+      <button class="filter-btn" id="vw-play" style="border-color:var(--accent); color:var(--accent2);">&#9654; Play</button>
+      <button class="filter-btn" id="vw-prev">&larr;</button>
+      <span class="vw-step-label" id="vw-step-label" style="font-size:13px; color:var(--text2);"></span>
+      <button class="filter-btn" id="vw-next">&rarr;</button>
+    </div>
+
+    <!-- State panels -->
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+      <div class="card" id="vw-beacon-state">
+        <h3 style="font-size:13px; color:var(--green);">Beacon State</h3>
+        <div id="vw-bs-content" style="font-size:11px; line-height:1.7;"></div>
+      </div>
+      <div class="card" id="vw-fc-store">
+        <h3 style="font-size:13px; color:var(--pink);">Fork-Choice Store</h3>
+        <div id="vw-fc-content" style="font-size:11px; line-height:1.7;"></div>
+      </div>
+      <div class="card" id="vw-detail-panel">
+        <h3 style="font-size:13px; color:var(--accent2);">Step Detail</h3>
+        <div id="vw-detail-content" style="font-size:12px; line-height:1.6;"></div>
+      </div>
     </div>
   </div>
 
@@ -3102,6 +3188,172 @@ renderStateFields();
 initEpoch();
 renderWorkedExampleStatic();
 renderWorkedExample();
+
+// ===================== VISUAL WALKTHROUGH =====================
+const VW_ACTORS = ['users','builder','proposer','nodes','attesters','ptc'];
+const VW_ACTOR_COLS = {}; // computed on render
+
+const VW_SCENARIOS = {
+  a: {
+    title: 'Slot A — FULL',
+    status: 'full',
+    steps: [
+      { label: 'Txs enter mempool', from: 'users', to: 'builder', type: 'p2p', msg: 'ETH transfer, USDC transfer, Uniswap swap, blob tx',
+        bs: [], fc: [], detail: 'Users submit transactions. Builder Atlas collects them for payload construction.' },
+      { label: 'Atlas signs bid', from: 'builder', to: 'proposer', type: 'p2p', msg: 'SignedExecutionPayloadBid (block_hash 0xb771…, value 1.84 ETH)',
+        bs: [], fc: [], detail: 'Builder commits block_hash, value, fee_recipient, and 2 blob commitments. Builder cannot change the payload after this.' },
+      { label: 'Beacon block gossiped', from: 'proposer', to: 'nodes', type: 'p2p', msg: 'SignedBeaconBlock with bid (no execution payload)',
+        bs: ['builder_pending_payments[slot] = {weight:0, amount:1.84 ETH}', 'latest_execution_payload_bid = Atlas bid', 'payload_expected_withdrawals cached'],
+        fc: ['blocks[0xaa51…] = block', 'block_states[0xaa51…] = post-block state', 'Node: PENDING'],
+        detail: 'State transition #1: process_block runs. Bid verified via verify_execution_payload_bid_signature. Pending payment recorded. Branch born as PENDING.' },
+      { label: 'Envelope delivered', from: 'builder', to: 'nodes', type: 'exec', msg: 'SignedExecutionPayloadEnvelope (4 txs + 3 execution_requests)',
+        bs: ['execution_payload_availability[slot] = 1', 'latest_block_hash = 0xb771…', 'builder payment → builder_pending_withdrawals'],
+        fc: ['payload_states[0xaa51…] = post-payload state', 'Node: PENDING → FULL'],
+        detail: 'State transition #2: process_execution_payload verifies envelope against bid, runs execution engine, processes deposit/withdrawal/consolidation requests, queues builder payment.' },
+      { label: 'Attestations (t=3s)', from: 'attesters', to: 'nodes', type: 'payment', msg: '576 validators attest, payment.weight += 18,432 ETH',
+        bs: ['builder_pending_payments[slot].weight = 18,432 ETH'],
+        fc: ['latest_messages[i] = {slot, root, payload_present}'],
+        detail: 'Regular same-slot attestations add effective_balance to payment.weight when new participation flags set. PTC votes do NOT affect this.' },
+      { label: 'PTC votes (t=9s)', from: 'ptc', to: 'nodes', type: 'forkchoice', msg: 'payload_present=true, blob_data_available=true (410/512)',
+        bs: [],
+        fc: ['payload_timeliness_vote[0xaa51…][i] = true', 'payload_data_availability_vote[0xaa51…][i] = true'],
+        detail: 'PTC messages update fork-choice store arrays only. They do NOT change payment.weight. is_payload_timely requires >256/512 AND local payload_states[root] exists.' },
+    ]
+  },
+  b: {
+    title: 'Slot B — PENDING',
+    status: 'pending',
+    steps: [
+      { label: 'Boreal signs bid', from: 'builder', to: 'proposer', type: 'p2p', msg: 'SignedExecutionPayloadBid (block_hash 0xc882…, value 1.12 ETH)',
+        bs: [], fc: [], detail: 'Builder Boreal commits a bid for Slot B.' },
+      { label: 'Beacon block gossiped', from: 'proposer', to: 'nodes', type: 'p2p', msg: 'SignedBeaconBlock with Boreal bid',
+        bs: ['builder_pending_payments[slot] = {weight:0, amount:1.12 ETH}', 'latest_execution_payload_bid = Boreal bid'],
+        fc: ['blocks[rootB] = block', 'block_states[rootB] = state', 'Node: PENDING'],
+        detail: 'State transition #1 runs. Branch is PENDING — no envelope yet.' },
+      { label: 'Attestations arrive', from: 'attesters', to: 'nodes', type: 'payment', msg: 'Same-slot attestations still accumulate payment weight',
+        bs: ['builder_pending_payments[slot].weight += effective_balances'],
+        fc: ['latest_messages updated'],
+        detail: 'Payment weight accumulates even without the envelope. Attesters may not know payload status yet.' },
+      { label: 'Envelope never arrives', from: 'builder', to: 'nodes', type: 'exec', msg: '⏳ SignedExecutionPayloadEnvelope not received by this node',
+        bs: [],
+        fc: ['payload_states[rootB] MISSING', 'Node stays PENDING'],
+        detail: 'The envelope may exist on the network but this node hasn\'t imported it. Branch remains PENDING — not yet EMPTY. Child slot evaluation will determine final status.' },
+      { label: 'PTC votes split', from: 'ptc', to: 'nodes', type: 'forkchoice', msg: 'payload_present: 180 true / 332 false (below 256 threshold)',
+        bs: [],
+        fc: ['payload_timeliness_vote mostly false', 'is_payload_timely = false'],
+        detail: 'PTC votes reflect that most members didn\'t see the payload. is_payload_timely stays false. get_head tie-breaker will prefer FULL branches over this PENDING one.' },
+    ]
+  },
+  c: {
+    title: 'Slot C — EMPTY',
+    status: 'empty',
+    steps: [
+      { label: 'No builder bid available', from: 'builder', to: 'proposer', type: 'p2p', msg: 'Self-build: proposer uses own empty/minimal bid',
+        bs: [], fc: [], detail: 'No external builder commits a bid. The proposer may self-build or include a minimal bid.' },
+      { label: 'Beacon block gossiped', from: 'proposer', to: 'nodes', type: 'p2p', msg: 'SignedBeaconBlock (self-build, value=0)',
+        bs: ['builder_pending_payments[slot] = {weight:0, amount:0}'],
+        fc: ['blocks[rootC] = block', 'Node: PENDING'],
+        detail: 'State transition #1 runs. With amount=0, no meaningful payment is pending.' },
+      { label: 'No envelope materializes', from: 'builder', to: 'nodes', type: 'exec', msg: '✗ No payload delivered',
+        bs: [],
+        fc: ['payload_states[rootC] MISSING', 'get_parent_payload_status → EMPTY'],
+        detail: 'No envelope arrives. When child slot evaluates via get_node_children, get_parent_payload_status classifies this as EMPTY.' },
+      { label: 'Child slot impact', from: 'nodes', to: 'nodes', type: 'consensus', msg: '!is_parent_block_full(state) → process_withdrawals returns early',
+        bs: ['process_withdrawals skipped for child block'],
+        fc: ['EMPTY branch deprioritized by payload_status_tiebreaker'],
+        detail: 'The next block building on this branch sees is_parent_block_full = false (latest_execution_payload_bid.block_hash ≠ latest_block_hash), so process_withdrawals returns early. Fork choice tie-breaker penalizes EMPTY.' },
+    ]
+  },
+};
+
+let vwSlot = 'a';
+let vwStepIdx = 0;
+let vwPlayInterval = null;
+
+function getVwActorX(actor) {
+  const idx = VW_ACTORS.indexOf(actor);
+  const w = document.getElementById('vw-scene')?.offsetWidth || 900;
+  const colW = w / 6;
+  return colW * idx + colW / 2;
+}
+
+function renderVwScene() {
+  const scenario = VW_SCENARIOS[vwSlot];
+  const msgContainer = document.getElementById('vw-messages');
+  const sceneW = document.getElementById('vw-scene')?.offsetWidth || 900;
+
+  // Update buttons
+  document.querySelectorAll('[data-vw-slot]').forEach(b => b.classList.toggle('active', b.dataset.vwSlot === vwSlot));
+
+  // Build message rows
+  let html = '';
+  scenario.steps.forEach((step, i) => {
+    const fromX = getVwActorX(step.from);
+    const toX = getVwActorX(step.to);
+    const minX = Math.min(fromX, toX);
+    const maxX = Math.max(fromX, toX);
+    const y = 16 + i * 54;
+    const isLeft = fromX > toX;
+    const visible = i <= vwStepIdx ? 'visible' : '';
+    const lineColor = step.type === 'consensus' ? 'var(--green)' : step.type === 'forkchoice' ? 'var(--pink)' : step.type === 'exec' ? 'var(--cyan)' : step.type === 'payment' ? 'var(--yellow)' : 'var(--accent)';
+
+    html += `<div class="vw-msg ${visible}" style="left:${minX}px; right:${sceneW - maxX}px; top:${y}px;">
+      <div class="vw-msg-line ${isLeft ? 'left' : ''}" style="background:${lineColor};"></div>
+      <div class="vw-msg-label ${step.type}" style="top:-16px; left:50%; transform:translateX(-50%);">${step.label}</div>
+    </div>`;
+  });
+  msgContainer.innerHTML = html;
+  msgContainer.style.minHeight = (scenario.steps.length * 54 + 40) + 'px';
+
+  // Highlight active actors
+  document.querySelectorAll('.vw-actor').forEach(a => a.classList.remove('active'));
+  if (scenario.steps[vwStepIdx]) {
+    const step = scenario.steps[vwStepIdx];
+    document.querySelector(`.vw-actor[data-actor="${step.from}"]`)?.classList.add('active');
+    document.querySelector(`.vw-actor[data-actor="${step.to}"]`)?.classList.add('active');
+  }
+
+  // Step label
+  document.getElementById('vw-step-label').innerHTML = `Step <strong>${vwStepIdx + 1}</strong>/${scenario.steps.length} &mdash; <span class="vw-status-badge ${scenario.status}">${scenario.title}</span>`;
+
+  // State panels
+  const step = scenario.steps[vwStepIdx];
+  const bsContent = document.getElementById('vw-bs-content');
+  const fcContent = document.getElementById('vw-fc-content');
+  const detContent = document.getElementById('vw-detail-content');
+
+  // Accumulate state up to current step
+  let allBs = [], allFc = [];
+  for (let i = 0; i <= vwStepIdx; i++) {
+    allBs = allBs.concat(scenario.steps[i].bs || []);
+    allFc = allFc.concat(scenario.steps[i].fc || []);
+  }
+  bsContent.innerHTML = allBs.length ? allBs.map(s => `<div style="padding:3px 0; border-bottom:1px solid var(--border);">&#8226; ${s}</div>`).join('') : '<span style="color:var(--text2);">No state changes yet</span>';
+  fcContent.innerHTML = allFc.length ? allFc.map(s => `<div style="padding:3px 0; border-bottom:1px solid var(--border);">&#8226; ${s}</div>`).join('') : '<span style="color:var(--text2);">No store changes yet</span>';
+  detContent.innerHTML = `
+    <p style="margin-bottom:8px;">${step.detail}</p>
+    <div style="padding:6px 10px; background:var(--bg3); border-radius:6px; font-size:11px; color:var(--text2); margin-top:8px;">
+      <strong>Message:</strong> ${step.msg}
+    </div>
+  `;
+}
+
+document.querySelectorAll('[data-vw-slot]').forEach(btn => {
+  btn.addEventListener('click', () => { vwSlot = btn.dataset.vwSlot; vwStepIdx = 0; if(vwPlayInterval) { clearInterval(vwPlayInterval); vwPlayInterval = null; } renderVwScene(); });
+});
+document.getElementById('vw-prev').addEventListener('click', () => { if (vwStepIdx > 0) { vwStepIdx--; renderVwScene(); } });
+document.getElementById('vw-next').addEventListener('click', () => { const max = VW_SCENARIOS[vwSlot].steps.length - 1; if (vwStepIdx < max) { vwStepIdx++; renderVwScene(); } });
+document.getElementById('vw-play').addEventListener('click', () => {
+  if (vwPlayInterval) { clearInterval(vwPlayInterval); vwPlayInterval = null; document.getElementById('vw-play').innerHTML = '&#9654; Play'; return; }
+  document.getElementById('vw-play').innerHTML = '&#9724; Stop';
+  vwStepIdx = 0; renderVwScene();
+  vwPlayInterval = setInterval(() => {
+    const max = VW_SCENARIOS[vwSlot].steps.length - 1;
+    if (vwStepIdx >= max) { clearInterval(vwPlayInterval); vwPlayInterval = null; document.getElementById('vw-play').innerHTML = '&#9654; Play'; return; }
+    vwStepIdx++; renderVwScene();
+  }, 1500);
+});
+renderVwScene();
 
 // ===================== HOVER TOOLTIPS =====================
 const tooltip = document.getElementById('tooltip');
