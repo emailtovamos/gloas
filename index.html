@@ -386,11 +386,82 @@
   .drawer-cols ul { font-size: 11px; color: var(--text); line-height: 1.7; padding-left: 14px; }
   .drawer-cols ul li { margin-bottom: 2px; }
 
+  /* WORKED EXAMPLE */
+  .we-strip { display: grid; grid-template-columns: repeat(8, minmax(120px, 1fr)); gap: 10px; }
+  .we-strip-item { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 12px 10px; min-height: 88px; }
+  .we-strip-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(99,102,241,.15); color: var(--accent2); font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+  .we-strip-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .we-strip-desc { font-size: 11px; color: var(--text2); line-height: 1.45; }
+  .we-truths { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .we-truth { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .we-truth strong { color: var(--accent2); }
+  .we-controls { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .we-mode-meta { flex: 1; min-width: 260px; }
+  .we-mode-meta p { color: var(--text2); font-size: 13px; line-height: 1.55; margin-top: 8px; }
+  .we-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1px solid; }
+  .we-badge.full { color: var(--green); border-color: var(--green); background: rgba(34,197,94,.12); }
+  .we-badge.pending { color: var(--yellow); border-color: var(--yellow); background: rgba(234,179,8,.12); }
+  .we-badge.empty { color: var(--red); border-color: var(--red); background: rgba(239,68,68,.12); }
+  .we-badge.mixed { color: var(--accent2); border-color: var(--accent); background: rgba(99,102,241,.12); }
+  .we-stepper { display: flex; gap: 10px; overflow-x: auto; padding-top: 14px; }
+  .we-step { min-width: 220px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg2); padding: 14px; cursor: pointer; transition: all .2s; }
+  .we-step:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .we-step.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(99,102,241,.25) inset; background: rgba(99,102,241,.06); }
+  .we-step-kicker { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin-bottom: 8px; }
+  .we-step-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .we-step-desc { font-size: 11px; color: var(--text2); line-height: 1.45; }
+  .we-step-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .we-progress { font-size: 12px; color: var(--text2); }
+  .we-controls-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .we-layout { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 16px; align-items: start; }
+  .we-lanes { display: grid; gap: 10px; }
+  .we-lane { display: grid; grid-template-columns: 132px 1fr; gap: 12px; align-items: start; }
+  .we-lane-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); padding-top: 10px; }
+  .we-lane-cell { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-height: 56px; font-size: 12px; line-height: 1.55; }
+  .we-lane-cell.dim { color: var(--text2); text-align: center; }
+  .we-kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px; font-size: 11px; line-height: 1.45; }
+  .we-kv + .we-kv { margin-top: 6px; }
+  .we-kv .k { color: var(--text2); font-family: 'SF Mono','Fira Code',monospace; }
+  .we-kv .v { color: var(--text); word-break: break-word; }
+  .we-artifacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .we-artifact { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .we-artifact h4 { font-size: 12px; margin-bottom: 10px; color: var(--accent2); }
+  .we-artifact ul { font-size: 11px; line-height: 1.7; padding-left: 14px; color: var(--text); }
+  .we-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+  .we-summary-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .we-summary-card h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin-bottom: 8px; }
+  .we-summary-card .value { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .we-summary-card .sub { font-size: 11px; color: var(--text2); line-height: 1.45; }
+  .we-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .we-detail-block { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .we-detail-block h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin-bottom: 8px; }
+  .we-detail-block p { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .we-detail-block ul { font-size: 12px; line-height: 1.7; padding-left: 16px; color: var(--text); }
+  .we-snapshot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .we-snapshot { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .we-snapshot h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin-bottom: 10px; }
+  .we-snapshot-empty { font-size: 12px; color: var(--text2); line-height: 1.55; }
+  .we-mono { font-family: 'SF Mono','Fira Code',monospace; }
+  .we-legend-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .we-legend-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: var(--bg3); border: 1px solid var(--border); font-size: 11px; color: var(--text2); }
+  .we-legend-chip .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .we-comparison { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .we-comp-card { border-radius: 10px; border: 1px solid var(--border); background: var(--bg2); padding: 16px; }
+  .we-comp-card h4 { font-size: 14px; margin: 10px 0 8px; }
+  .we-comp-card p { font-size: 12px; color: var(--text2); line-height: 1.55; margin-bottom: 10px; }
+  .we-comp-card ul { font-size: 11px; color: var(--text); line-height: 1.65; padding-left: 14px; margin-bottom: 10px; }
+  .we-note { margin-top: 14px; padding: 12px; border-radius: 10px; background: rgba(99,102,241,.08); border: 1px solid rgba(99,102,241,.2); font-size: 12px; line-height: 1.55; color: var(--text2); }
+
   @media (max-width: 768px) {
     .lane-headers { display: none; }
     .story-cells { grid-template-columns: 1fr; }
     .drawer-cols { grid-template-columns: 1fr; }
     .story-step-header { padding: 10px 14px; gap: 10px; }
+    .we-strip { grid-template-columns: repeat(2, 1fr); }
+    .we-layout { grid-template-columns: 1fr; }
+    .we-detail-grid, .we-comparison { grid-template-columns: 1fr; }
+    .we-lane { grid-template-columns: 1fr; gap: 6px; }
+    .we-lane-label { padding-top: 0; }
   }
 
   /* Call graph */
@@ -435,6 +506,7 @@
   <div class="logo">GLOAS Hardfork</div>
   <div class="tabs" id="tabs">
     <div class="tab active" data-view="overview">Overview</div>
+    <div class="tab" data-view="worked-example">Worked Example</div>
     <div class="tab" data-view="block-lifecycle">Block Lifecycle</div>
     <div class="tab" data-view="slot-timeline">Slot Timeline</div>
     <div class="tab" data-view="call-graph">Call Graph</div>
@@ -479,7 +551,7 @@
       </div>
       <div class="card" style="border-left: 4px solid var(--green);">
         <h3 style="font-size:15px;">Builder Payments & Withdrawals</h3>
-        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Payments flow from proposer to builder: pending payment recorded at block time, weight accumulated from regular same-slot attestations, finalized at epoch boundary if weight &ge; get_builder_payment_quorum_threshold. Withdrawals sweep both builders and validators.</p>
+        <p style="font-size:13px; color:var(--text2); line-height:1.5;">Payments flow from proposer to builder: the bid records a pending payment, regular same-slot attestations accumulate weight, and a full-path <code>process_execution_payload</code> queues the current-slot builder withdrawal. <code>process_builder_pending_payments</code> handles older previous-epoch pending entries. Withdrawals sweep both builders and validators.</p>
         <div style="margin-top:12px;">
           <span class="fn-tag new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span>
           <span class="fn-tag modified" onclick="showFnModal('process_withdrawals')">process_withdrawals</span>
@@ -523,6 +595,62 @@
         <div style="width:30px; height:2px; background:var(--accent); flex-shrink:0;"></div>
         <div style="text-align:center; padding: 10px 20px; border-radius:8px; background:rgba(99,102,241,.2); border:2px solid var(--accent); font-size:13px; font-weight:700; white-space:nowrap; color:var(--accent2);">GLOAS<br><span style="font-size:10px; font-weight:400;">ePBS (EIP-7732)</span></div>
       </div>
+    </div>
+  </div>
+
+  <!-- WORKED EXAMPLE -->
+  <div class="view" id="view-worked-example">
+    <h2>Worked Example</h2>
+    <p class="desc">A deterministic mini-epoch that shows one <code>FULL</code> slot, one <code>PENDING</code> slot, and one <code>EMPTY</code> slot end-to-end: user transactions, builder bids, beacon blocks, separate payload envelopes, regular attestations, PTC votes, fork-choice changes, and epoch-boundary behavior.</p>
+
+    <div class="card">
+      <h3 style="font-size:15px;">Big Picture</h3>
+      <div class="we-strip" id="worked-strip"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:15px;">Protocol Truths</h3>
+      <div class="we-truths" id="worked-truths"></div>
+    </div>
+
+    <div class="card">
+      <div class="we-controls">
+        <div class="filters" id="worked-mode-buttons">
+          <button class="filter-btn active" data-example-mode="story">Story Mode</button>
+          <button class="filter-btn" data-example-mode="full">Slot A — FULL</button>
+          <button class="filter-btn" data-example-mode="pending">Slot B — PENDING</button>
+          <button class="filter-btn" data-example-mode="empty">Slot C — EMPTY</button>
+        </div>
+        <div class="we-mode-meta" id="worked-meta"></div>
+      </div>
+      <div class="we-legend-row">
+        <div class="we-legend-chip"><span class="dot" style="background:var(--accent);"></span> Artifact / message</div>
+        <div class="we-legend-chip"><span class="dot" style="background:var(--green);"></span> Beacon-state effect</div>
+        <div class="we-legend-chip"><span class="dot" style="background:var(--pink);"></span> Fork-choice/store effect</div>
+        <div class="we-legend-chip"><span class="dot" style="background:var(--cyan);"></span> Execution-engine check</div>
+        <div class="we-legend-chip"><span class="dot" style="background:var(--yellow);"></span> Payment-weight effect</div>
+      </div>
+      <div class="we-stepper" id="worked-stepper"></div>
+      <div class="we-step-footer">
+        <div class="we-progress" id="worked-progress"></div>
+        <div class="we-controls-row">
+          <button class="filter-btn" id="worked-prev">&larr; Previous Step</button>
+          <button class="filter-btn" id="worked-next">Next Step &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="we-layout">
+      <div class="card">
+        <h3 style="font-size:15px;">Actor Lanes</h3>
+        <div class="we-lanes" id="worked-lanes"></div>
+      </div>
+      <div class="detail-panel" id="worked-detail"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3 style="font-size:15px;">Branch Comparison</h3>
+      <div class="we-comparison" id="worked-comparison"></div>
     </div>
   </div>
 
@@ -1104,7 +1232,7 @@
         <span class="bl-phase-num">3</span>
         <div>
           <div class="bl-phase-title">Payment Resolution: How Builders Get Paid</div>
-          <div class="bl-phase-sub">The two-phase commit from bid to withdrawal</div>
+          <div class="bl-phase-sub">From bid commitment to builder withdrawal queue</div>
         </div>
         <span class="bl-chevron" id="chev-bl-payment">&#9654;</span>
       </div>
@@ -1119,7 +1247,7 @@
           <div class="bl-pay-step">
             <div class="bl-pay-icon" style="background:rgba(6,182,212,.2); border-color:var(--cyan);">2</div>
             <div class="bl-pay-title">Payload Delivered</div>
-            <div class="bl-pay-desc">Builder publishes ExecutionPayloadEnvelope. Nodes validate block_hash matches bid. Fork-choice status: PENDING &rarr; FULL.</div>
+            <div class="bl-pay-desc">Builder publishes ExecutionPayloadEnvelope. Nodes validate block_hash matches bid, run <span class="swim-fn new" onclick="showFnModal('process_execution_payload')">process_execution_payload</span>, and queue the current-slot builder withdrawal. Fork-choice status: PENDING &rarr; FULL.</div>
           </div>
           <div class="bl-pay-arrow">&rarr;</div>
           <div class="bl-pay-step">
@@ -1130,8 +1258,8 @@
           <div class="bl-pay-arrow">&rarr;</div>
           <div class="bl-pay-step">
             <div class="bl-pay-icon" style="background:rgba(236,72,153,.2); border-color:var(--pink);">4</div>
-            <div class="bl-pay-title">Epoch: Quorum Check</div>
-            <div class="bl-pay-desc"><span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span> &mdash; if attestation-accumulated weight &ge; <span class="swim-fn new" onclick="showFnModal('get_builder_payment_quorum_threshold')">get_builder_payment_quorum_threshold</span> &rarr; move to <code>builder_pending_withdrawals</code>. Otherwise: payment forfeited.</div>
+            <div class="bl-pay-title">Epoch: Older Pending Entries</div>
+            <div class="bl-pay-desc"><span class="swim-fn new" onclick="showFnModal('process_builder_pending_payments')">process_builder_pending_payments</span> scans the previous-epoch half of <code>builder_pending_payments</code>. If attestation-accumulated weight &ge; <span class="swim-fn new" onclick="showFnModal('get_builder_payment_quorum_threshold')">get_builder_payment_quorum_threshold</span> &rarr; move that older pending entry to <code>builder_pending_withdrawals</code>.</div>
           </div>
           <div class="bl-pay-arrow">&rarr;</div>
           <div class="bl-pay-step">
@@ -1194,10 +1322,10 @@
     <input type="text" class="search-box" id="fn-search" placeholder="Search functions... (e.g. builder, withdrawal, attestation)">
 
     <div class="filters" id="fn-filters">
-      <button class="filter-btn active" data-filter="all">All (48)</button>
-      <button class="filter-btn" data-filter="new">New (30+)</button>
-      <button class="filter-btn" data-filter="modified">Modified (12+)</button>
-      <button class="filter-btn" data-filter="core">Core (6)</button>
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="new">New</button>
+      <button class="filter-btn" data-filter="modified">Modified</button>
+      <button class="filter-btn" data-filter="core">Core</button>
     </div>
 
     <div class="fn-grid" id="fn-grid"></div>
@@ -1356,9 +1484,16 @@ const FUNCTIONS = [
   { name: 'on_block', type: 'modified', category: 'forkchoice', desc: 'Fork choice on_block handler. Now tracks payload status (PENDING/EMPTY/FULL) per block in the fork choice store.', calls: [], params: 'store, signed_block', file: 'fork-choice.md' },
   { name: 'on_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Handles execution payload envelope arrival. Triggers process_execution_payload (state transition #2). Updates payload status from PENDING to FULL in fork choice.', calls: ['process_execution_payload'], params: 'store, envelope', file: 'fork-choice.md' },
   { name: 'on_payload_attestation_message', type: 'new', category: 'forkchoice', desc: 'Processes PTC attestation messages in fork choice. Updates two vote arrays per block: payload_timeliness_vote (from payload_present) and payload_data_availability_vote (from blob_data_available). Does NOT affect beacon state directly.', calls: [], params: 'store, ptc_message, is_from_block', file: 'fork-choice.md' },
+  { name: 'notify_ptc_messages', type: 'new', category: 'forkchoice', desc: 'Extracts per-validator PTC messages from aggregated payload_attestations included in a beacon block and feeds them into fork choice.', calls: ['get_indexed_payload_attestation','on_payload_attestation_message'], params: 'store, state, payload_attestations', file: 'fork-choice.md' },
+  { name: 'is_payload_timely', type: 'new', category: 'forkchoice', desc: 'Returns whether a block has timely payload votes above threshold and the payload is locally available in store.payload_states.', calls: [], params: 'store, root', file: 'fork-choice.md' },
+  { name: 'is_payload_data_available', type: 'new', category: 'forkchoice', desc: 'Returns whether blob data votes are above threshold and the payload is locally available in store.payload_states.', calls: [], params: 'store, root', file: 'fork-choice.md' },
+  { name: 'get_parent_payload_status', type: 'new', category: 'forkchoice', desc: 'Determines whether a child block sees its parent as FULL or EMPTY by comparing the child bid parent_block_hash with the parent bid block_hash.', calls: [], params: 'store, block', file: 'fork-choice.md' },
+  { name: 'get_node_children', type: 'new', category: 'forkchoice', desc: 'Expands a PENDING fork-choice node into EMPTY/FULL variants or finds descendant PENDING nodes compatible with the parent payload status.', calls: ['get_parent_payload_status'], params: 'store, blocks, node', file: 'fork-choice.md' },
   { name: 'get_head', type: 'modified', category: 'forkchoice', desc: 'LMD-GHOST with payload awareness. Sorts children by (weight, root, payload_status_tiebreaker). PENDING nodes get attestation-based weight; FULL nodes in current slot get weight 0 (already canonical). Tie-breaker favors FULL > PENDING > EMPTY.', calls: ['get_weight','get_payload_status_tiebreaker'], params: 'store', file: 'fork-choice.md' },
   { name: 'get_weight', type: 'modified', category: 'forkchoice', desc: 'Calculates fork-choice weight for a node. PENDING nodes or non-current-slot nodes get attestation_score + proposer_boost. Current-slot FULL nodes return 0.', calls: [], params: 'store, node', file: 'fork-choice.md' },
   { name: 'get_payload_status_tiebreaker', type: 'new', category: 'forkchoice', desc: 'Returns a numeric tie-breaker value based on payload status: FULL > PENDING > EMPTY.', calls: [], params: 'store, child', file: 'fork-choice.md' },
+  { name: 'validate_on_attestation', type: 'modified', category: 'forkchoice', desc: 'Validates attestations under Gloas rules, including attestation.data.index payload semantics and requiring payload_states for full-path votes.', calls: [], params: 'store, attestation, is_from_block', file: 'fork-choice.md' },
+  { name: 'get_payload_attestation_due_ms', type: 'new', category: 'ptc', desc: 'Returns the PTC attestation deadline within the slot using PAYLOAD_ATTESTATION_DUE_BPS (75% of the slot).', calls: [], params: 'epoch', file: 'fork-choice.md' },
   { name: 'update_latest_messages', type: 'modified', category: 'forkchoice', desc: 'Now tracks attestations per-slot instead of per-epoch. LatestMessage includes payload_present boolean.', calls: [], params: 'store, attesting_indices, ...', file: 'fork-choice.md' },
 
   // Other
@@ -1378,6 +1513,896 @@ const SLOT_EVENTS = [
   { time: '9-12s', event: 'PTC attestations propagate via fork choice', actor: 'ptc', detail: 'PTC messages are processed by on_payload_attestation_message in fork choice. Each PTC member\'s vote updates two arrays: payload_timeliness_vote[ptc_index] = payload_present, payload_data_availability_vote[ptc_index] = blob_data_available. These are used by is_payload_timely() and is_payload_data_available() with a threshold of >256/512.', fns: ['on_payload_attestation_message'] },
   { time: '12s', event: 'Next slot begins', actor: 'proposer', detail: 'The next slot starts. The next proposer builds a block that includes the previous slot\'s payload attestations in the block body, which will be processed by process_payload_attestation in state transition #1.', fns: ['process_slot', 'process_payload_attestation'] },
 ];
+
+const WORKED_LANES = [
+  { key: 'users', label: 'Users / Txs' },
+  { key: 'builder', label: 'Builder' },
+  { key: 'proposer', label: 'Proposer' },
+  { key: 'beacon', label: 'Beacon State' },
+  { key: 'fork', label: 'Fork Choice' },
+  { key: 'attesters', label: 'Attesters' },
+  { key: 'ptc', label: 'PTC' },
+  { key: 'execution', label: 'Exec Engine' },
+];
+
+const WORKED_EXAMPLE = {
+  strip: [
+    { title: 'User txs + requests', desc: 'Separate mempool transactions from execution-layer requests.' },
+    { title: 'Builder bid', desc: 'Builder commits block hash, value, fee recipient, and blob commitments.' },
+    { title: 'Beacon block', desc: 'Proposer includes the signed bid, not the full payload.' },
+    { title: 'Payload envelope', desc: 'Builder later sends the full payload plus execution_requests.' },
+    { title: 'Regular attestations', desc: 'Same-slot attestations add effective_balance to payment.weight.' },
+    { title: 'PTC votes', desc: 'PTC messages update fork-choice votes for payload and blob availability.' },
+    { title: 'Fork-choice status', desc: 'Branches can be PENDING, FULL, or EMPTY.' },
+    { title: 'Epoch boundary', desc: 'process_epoch handles old pending payments and shifts ptc_window.' },
+  ],
+  truths: [
+    'The beacon block contains a signed bid, not the full payload.',
+    'The payload envelope arrives separately and triggers a separate state transition.',
+    'Regular same-slot attestations add effective_balance to payment.weight.',
+    'PTC votes do not change payment.weight; they update fork-choice store votes.',
+    'payload_expected_withdrawals is cached by process_withdrawals.',
+    'execution_payload_availability is used for attestation payload matching.',
+    'PENDING means unresolved payload state, not the same thing as EMPTY.',
+    'EMPTY means the full payload path did not materialize for that branch.',
+    'process_execution_payload queues the current-slot builder payment on the full-path state.',
+    'process_builder_pending_payments scans previous-epoch pending entries.',
+  ],
+  comparison: [
+    {
+      title: 'PENDING',
+      status: 'pending',
+      desc: 'The block and bid are known, but the payload envelope has not yet been imported for this local view. The branch is unresolved.',
+      points: [
+        'Known: block root, bid, proposer, builder, pending payment entry',
+        'Missing: store.payload_states[root] for the full-path state',
+        'Regular same-slot attestations can still add payment.weight',
+        'Next resolving step: on_execution_payload_envelope → process_execution_payload',
+      ],
+      functions: ['process_block','process_execution_payload_bid','process_attestation','on_payload_attestation_message','is_payload_timely'],
+    },
+    {
+      title: 'FULL',
+      status: 'full',
+      desc: 'The payload envelope was validated, the execution engine accepted it, and the local store now has the payload state for that block.',
+      points: [
+        'execution_payload_availability[slot] = 1',
+        'latest_block_hash updated to the delivered payload block_hash',
+        'builder payment withdrawal queued on the full-path state',
+        'PTC votes plus local payload state allow the full path to be recognized',
+      ],
+      functions: ['on_execution_payload_envelope','process_execution_payload','verify_execution_payload_envelope_signature','is_payload_timely','get_head'],
+    },
+    {
+      title: 'EMPTY',
+      status: 'empty',
+      desc: 'The full payload path never materialized for the branch, so later fork-choice evaluation treats the parent payload as absent.',
+      points: [
+        'store.payload_states[root] never appears for the missing payload path',
+        'Child evaluation uses get_parent_payload_status to classify the parent as EMPTY',
+        'Next block on that branch sees !is_parent_block_full(state)',
+        'process_withdrawals returns early when the parent had no delivered payload',
+      ],
+      functions: ['get_parent_payload_status','get_node_children','get_head','process_withdrawals','is_parent_block_full'],
+    },
+  ],
+  modes: {
+    story: {
+      title: 'Mini-epoch Story Mode',
+      subtitle: 'Three consecutive featured slots: Slot A becomes FULL, Slot B remains PENDING, and Slot C is later seen as EMPTY.',
+      badge: 'mixed',
+      slotMeta: 'Epoch 12345 · Slot A 395040 · Slot B 395041 · Slot C 395042 · child slot 395043',
+      steps: [
+        {
+          kicker: 'Slot A · 395040',
+          title: 'Users submit transactions and execution requests are prepared',
+          status: 'mixed',
+          summary: 'Atlas (builder B7) collects four transaction types for Slot A. The eventual payload envelope will also carry one DepositRequest, one WithdrawalRequest, and one ConsolidationRequest.',
+          lanes: {
+            users: 'Mempool contains: ETH transfer Alice → Bob, ERC-20 transfer Alice → Carol (USDC), swap call Dave → Uniswap router, and one blob tx posting an L2 batch.',
+            builder: 'Atlas simulates the payload and picks a fee_recipient plus blob commitments. It plans to reveal the envelope only after the beacon block commits the bid.',
+            proposer: 'V1182 is the slot proposer and will choose among builder bids.',
+            beacon: 'No state transition yet. This is pre-consensus input selection.',
+            fork: 'No fork-choice change yet.',
+            attesters: 'Committees for the slot are already known from earlier state.',
+            ptc: 'PTC members for Slot A are already cached in ptc_window.',
+            execution: 'Execution engine is idle until the payload envelope is imported.',
+          },
+          artifacts: [
+            { title: 'Mempool Transactions', items: [
+              '0xa11c…01 — ETH transfer: Alice → Bob (1.25 ETH)',
+              '0xa11c…02 — ERC-20 transfer: Alice → Carol (4,000 USDC)',
+              '0xdave…03 — Contract call: Dave → Uniswap router',
+              '0xroll…04 — Blob tx: rollup batch post',
+            ]},
+            { title: 'Execution Requests (later inside the envelope)', items: [
+              'DepositRequest(pubkey=0x9ab… amount=32 ETH)',
+              'WithdrawalRequest(validator=0x1024… amount=2 ETH)',
+              'ConsolidationRequest(source=0x55… target=0x77…)',
+            ]},
+          ],
+          functions: [],
+          beaconWrites: [],
+          storeWrites: [],
+          why: 'Nothing is FULL, PENDING, or EMPTY yet because no bid has been committed on-chain.',
+          notes: [
+            'User transactions are not the same thing as execution_requests.',
+            'The consensus layer only sees the full payload after the envelope arrives.',
+          ],
+        },
+        {
+          kicker: 'Slot A · 395040',
+          title: 'Atlas bid is committed in the beacon block',
+          status: 'pending',
+          summary: 'V1182 chooses Atlas. The block body contains signed_execution_payload_bid, not execution_payload. process_block runs and the branch is born as PENDING.',
+          lanes: {
+            users: 'Users only see a normal beacon block and do not yet see the tx list on-chain.',
+            builder: 'Atlas publishes SignedExecutionPayloadBid with block_hash 0xb771…9ad0, value 1.84 ETH, fee_recipient 0xf33d…b007, and two blob commitments.',
+            proposer: 'V1182 publishes beacon block root 0xaa51…fe42 containing signed_execution_payload_bid.',
+            beacon: 'process_block_header, process_withdrawals, process_execution_payload_bid, process_randao, process_eth1_data, and process_operations run in order.',
+            fork: 'on_block imports the branch with payload status initially unresolved / PENDING.',
+            attesters: 'No same-slot attestation weight yet; that starts when committee attestations arrive.',
+            ptc: 'PTC has no payload message yet because the envelope is not imported.',
+            execution: 'Still waiting for SignedExecutionPayloadEnvelope.',
+          },
+          artifacts: [
+            { title: 'SignedExecutionPayloadBid', keyvals: [
+              ['builder_index', 'B7 / Atlas'],
+              ['slot', '395040'],
+              ['parent_block_hash', '0x8f3a…12c4'],
+              ['parent_block_root', '0x9131…44ab'],
+              ['block_hash', '0xb771…9ad0'],
+              ['value', '1.84 ETH'],
+              ['execution_payment', '0'],
+              ['blob_kzg_commitments', '[0x11aa…7c, 0x93fe…2b]'],
+            ]},
+            { title: 'BeaconBlockBody', items: [
+              'signed_execution_payload_bid = included',
+              'execution_payload = removed in Gloas',
+              'execution_requests = removed from block body',
+              'payload_attestations = [] for the current slot',
+            ]},
+          ],
+          functions: ['process_block','process_block_header','process_withdrawals','update_payload_expected_withdrawals','process_execution_payload_bid','verify_execution_payload_bid_signature','process_operations','on_block'],
+          beaconWrites: [
+            'latest_block_header ← Slot A block header',
+            'payload_expected_withdrawals ← cached by process_withdrawals before bid processing',
+            'builder_pending_payments[32 + slot%32] ← BuilderPendingPayment(weight=0, withdrawal.amount=1.84 ETH)',
+            'latest_execution_payload_bid ← Atlas bid',
+          ],
+          storeWrites: [
+            'blocks[0xaa51…fe42] ← imported beacon block',
+            'block_states[0xaa51…fe42] ← post-block state copy',
+            'fork-choice node for Slot A exists, but payload path is still unresolved',
+          ],
+          why: 'The branch is PENDING because the beacon block exists but the payload envelope has not been processed yet.',
+          notes: [
+            'The beacon block contains a signed bid, not the transaction list.',
+            'payload_expected_withdrawals comes from process_withdrawals, not process_execution_payload_bid.',
+          ],
+        },
+        {
+          kicker: 'Slot A · 395040',
+          title: 'The payload envelope arrives and Slot A becomes FULL',
+          status: 'full',
+          summary: 'Atlas reveals SignedExecutionPayloadEnvelope. The node validates it against the committed bid, runs the execution engine, processes execution_requests, queues the builder withdrawal, and stores the payload state.',
+          lanes: {
+            users: 'Now the actual transaction list is visible inside the payload.',
+            builder: 'Atlas publishes SignedExecutionPayloadEnvelope with the payload matching block_hash 0xb771…9ad0.',
+            proposer: 'No new block is needed for the envelope; it is handled independently.',
+            beacon: 'process_execution_payload validates the envelope, appends the builder withdrawal, clears the current-slot pending payment entry, sets execution_payload_availability, and updates latest_block_hash.',
+            fork: 'on_execution_payload_envelope stores payload_states[0xaa51…fe42], allowing the FULL path to exist locally.',
+            attesters: 'Later non-same-slot attestations can now legitimately signal payload_present=1 for this branch.',
+            ptc: 'PTC members can now truthfully vote payload_present=true and blob_data_available=true if they observed the envelope and blobs.',
+            execution: 'verify_and_notify_new_payload succeeds; execution_requests are processed after payload verification.',
+          },
+          artifacts: [
+            { title: 'ExecutionPayloadEnvelope', keyvals: [
+              ['builder_index', 'B7 / Atlas'],
+              ['beacon_block_root', '0xaa51…fe42'],
+              ['slot', '395040'],
+              ['state_root', '0x44ce…0f92'],
+              ['payload.block_hash', '0xb771…9ad0'],
+            ]},
+            { title: 'Payload Transactions', items: [
+              'Alice → Bob ETH transfer',
+              'Alice → Carol USDC transfer',
+              'Dave swap call to Uniswap router',
+              'Rollup blob tx / L2 batch post',
+            ]},
+            { title: 'execution_requests', items: [
+              'DepositRequest(...)',
+              'WithdrawalRequest(...)',
+              'ConsolidationRequest(...)',
+            ]},
+          ],
+          functions: ['on_execution_payload_envelope','process_execution_payload','verify_execution_payload_envelope_signature','process_deposit_request','process_withdrawal_request','process_consolidation_request'],
+          beaconWrites: [
+            'builder_pending_withdrawals.append(payment.withdrawal) for the current slot payment',
+            'builder_pending_payments[32 + slot%32] ← BuilderPendingPayment()',
+            'execution_payload_availability[slot % SLOTS_PER_HISTORICAL_ROOT] ← 1',
+            'latest_block_hash ← 0xb771…9ad0',
+          ],
+          storeWrites: [
+            'payload_states[0xaa51…fe42] ← post-payload state copy',
+            'local fork-choice can now materialize the FULL path for Slot A',
+          ],
+          why: 'The branch becomes FULL because the payload envelope is locally available, validates against the bid, and the store now has payload_states[root].',
+          notes: [
+            'process_execution_payload is the second independent state transition.',
+            'execution_payload_availability is set here and later used by attestation payload matching.',
+          ],
+        },
+        {
+          kicker: 'Slot A · 395040',
+          title: 'Regular attestations and PTC votes update different parts of the system',
+          status: 'full',
+          summary: 'Regular same-slot attestations add effective_balance to payment.weight. PTC messages update fork-choice store arrays and later become aggregated payload_attestations in the next block.',
+          lanes: {
+            users: 'The user-visible outcome is that the payload is available and the block looks normal from the execution side.',
+            builder: 'Atlas no longer needs to send anything new for Slot A.',
+            proposer: 'The proposer of Slot B can include payload_attestations for Slot A in the next block body.',
+            beacon: 'process_attestation updates builder_pending_payments[slot].weight when new same-slot participation flags are set. process_payload_attestation validates aggregated PTC attestations in the next block.',
+            fork: 'update_latest_messages tracks payload_present; notify_ptc_messages feeds aggregated payload_attestations back into fork choice.',
+            attesters: 'Same-slot attestation example: attestation.data.index = 0, yet the attester still adds effective_balance to payment.weight when new flags are set.',
+            ptc: 'Example PTC message: payload_present=true, blob_data_available=true. is_payload_timely and is_payload_data_available require both votes above threshold and local payload_states[root].',
+            execution: 'No new execution transition here; the execution work already happened when the envelope arrived.',
+          },
+          artifacts: [
+            { title: 'Regular Attestation Sample', items: [
+              'data.slot = 395040',
+              'data.index = 0 (same-slot rule)',
+              'new participation flags set for 576 validators',
+              'payment.weight rises from 0 to 18,432 ETH-equivalent',
+            ]},
+            { title: 'PayloadAttestationMessage Sample', items: [
+              'validator_index = 211',
+              'payload_present = true',
+              'blob_data_available = true',
+              'beacon_block_root = 0xaa51…fe42',
+            ]},
+            { title: 'Next Block Aggregation', items: [
+              'payload_attestations[] contains aggregated Slot A PTC votes',
+              'notify_ptc_messages expands aggregated votes into per-validator store updates',
+            ]},
+          ],
+          functions: ['process_attestation','is_attestation_same_slot','update_latest_messages','validate_on_attestation','on_payload_attestation_message','notify_ptc_messages','process_payload_attestation','get_payload_attestation_due_ms','is_payload_timely','is_payload_data_available','get_head'],
+          beaconWrites: [
+            'builder_pending_payments[slot].weight += Σ effective_balance of new same-slot participants',
+            'next block body may include aggregated payload_attestations for the previous slot',
+          ],
+          storeWrites: [
+            'latest_messages[index] ← {slot, root, payload_present}',
+            'payload_timeliness_vote[root][ptc_index] = true',
+            'payload_data_availability_vote[root][ptc_index] = true',
+            'is_payload_timely(root) becomes true only when threshold is crossed AND payload_states[root] exists',
+          ],
+          why: 'Slot A stays FULL. Regular attestations affect payment.weight; PTC votes affect fork-choice store state.',
+          notes: [
+            'Regular same-slot attestations add effective_balance to payment.weight.',
+            'PTC votes do not change payment.weight; they only change fork-choice votes.',
+          ],
+        },
+        {
+          kicker: 'Slot B · 395041',
+          title: 'Boreal bid is committed, but the payload is still unresolved',
+          status: 'pending',
+          summary: 'Slot B proposer V204 includes Boreal bid 0xc882…20aa. The branch is PENDING because the local node has not imported a matching payload envelope yet.',
+          lanes: {
+            users: 'Users do not see Slot B transactions on-chain yet because only the bid is committed.',
+            builder: 'Boreal (B12) committed a bid but the envelope is not yet available to this node.',
+            proposer: 'V204 builds the beacon block with signed_execution_payload_bid for Slot B.',
+            beacon: 'process_block records a new pending payment entry and updates latest_execution_payload_bid for Slot B.',
+            fork: 'The block exists in blocks[] / block_states[], but payload_states[root] is still absent.',
+            attesters: 'Same-slot attestations can still accumulate payment.weight for Slot B.',
+            ptc: 'PTC members may broadcast votes, but local absence of payload_states[root] prevents is_payload_timely from becoming true.',
+            execution: 'No process_execution_payload has run yet for Slot B on this node.',
+          },
+          artifacts: [
+            { title: 'SignedExecutionPayloadBid', keyvals: [
+              ['builder_index', 'B12 / Boreal'],
+              ['slot', '395041'],
+              ['block_hash', '0xc882…20aa'],
+              ['value', '1.12 ETH'],
+              ['fee_recipient', '0xbeef…1204'],
+            ]},
+            { title: 'What is known locally', items: [
+              'Beacon block root known',
+              'Bid known',
+              'No SignedExecutionPayloadEnvelope imported yet',
+              'payload_states[root] is still missing',
+            ]},
+          ],
+          functions: ['process_block','process_execution_payload_bid','process_attestation','on_payload_attestation_message','is_payload_timely','is_payload_data_available'],
+          beaconWrites: [
+            'builder_pending_payments[32 + slot%32] ← Slot B pending payment entry',
+            'latest_execution_payload_bid ← Boreal bid',
+          ],
+          storeWrites: [
+            'blocks[rootB] and block_states[rootB] exist',
+            'payload_states[rootB] does not exist yet',
+            'is_payload_timely(rootB) = false because local payload state is absent',
+          ],
+          why: 'This branch is PENDING because the block exists but the payload envelope has not been imported into payload_states.',
+          notes: [
+            'PENDING means unresolved, not failed.',
+            'Even if many PTC members saw the payload, a node without payload_states[root] still treats is_payload_timely(root) as false.',
+          ],
+        },
+        {
+          kicker: 'Slot C · 395042',
+          title: 'Cinder bid never materializes into a full payload path',
+          status: 'empty',
+          summary: 'Slot C proposer V877 includes Cinder bid 0xcc10…77ef, but no envelope arrives. In child evaluation at Slot D, fork choice classifies the parent payload path as EMPTY.',
+          lanes: {
+            users: 'Users again only see the beacon block with the bid, never the transaction list.',
+            builder: 'Cinder (B19) committed a bid but never delivers a matching envelope to this node.',
+            proposer: 'V877 publishes the Slot C beacon block; Slot D proposer later builds a child block.',
+            beacon: 'Slot C gets normal process_block handling, but no process_execution_payload ever runs for Slot C.',
+            fork: 'At Slot D, get_parent_payload_status compares the child bid parent_block_hash with the parent bid block_hash and the branch is treated as EMPTY.',
+            attesters: 'Attesters can vote on the branch, but there is no local full payload path for Slot C.',
+            ptc: 'Example PTC outcome for Slot C: payload_present=false, blob_data_available=false for many members.',
+            execution: 'No execution payload means no verify_and_notify_new_payload call for Slot C.',
+          },
+          artifacts: [
+            { title: 'Slot C Bid', keyvals: [
+              ['builder_index', 'B19 / Cinder'],
+              ['slot', '395042'],
+              ['block_hash', '0xcc10…77ef'],
+              ['value', '0.94 ETH'],
+            ]},
+            { title: 'Slot D Child Block Signal', items: [
+              'child bid.parent_block_hash = 0xb771…9ad0 (last delivered hash)',
+              'parent Slot C bid.block_hash = 0xcc10…77ef',
+              'Because they differ, get_parent_payload_status(parent=Slot C) = EMPTY',
+            ]},
+          ],
+          functions: ['get_parent_payload_status','get_node_children','get_head','on_payload_attestation_message'],
+          beaconWrites: [
+            'Slot C never gets execution_payload_availability[slot] = 1',
+            'Slot C never updates latest_block_hash to 0xcc10…77ef',
+          ],
+          storeWrites: [
+            'payload_states[rootC] remains absent',
+            'fork-choice can compare EMPTY vs FULL/PENDING variants using get_node_children + get_head',
+          ],
+          why: 'Slot C is EMPTY because the full payload path never materialized and later child evaluation treats the parent payload as absent.',
+          notes: [
+            'EMPTY is different from PENDING: it is the no-full-payload branch, not merely unresolved transport delay.',
+          ],
+        },
+        {
+          kicker: 'Child of Slot C · 395043',
+          title: 'process_withdrawals returns early on the EMPTY-parent branch',
+          status: 'empty',
+          summary: 'The child block on the Slot C branch sees that the parent had no delivered payload. is_parent_block_full(state) is false, so process_withdrawals returns early.',
+          lanes: {
+            users: 'From the outside the child block exists, but the expected withdrawal flow is skipped on this branch.',
+            builder: 'No builder withdrawal is honored through an undelivered parent payload.',
+            proposer: 'The child proposer still runs process_block, but the withdrawal phase exits immediately.',
+            beacon: 'process_withdrawals sees latest_execution_payload_bid.block_hash != latest_block_hash and returns without computing / applying withdrawals.',
+            fork: 'The branch remains the EMPTY-parent version in fork choice.',
+            attesters: 'Attesters observe the EMPTY-parent behavior through chain state and fork choice.',
+            ptc: 'PTC does not rescue the beacon state here; the missing payload means parent-full semantics never appeared.',
+            execution: 'No parent payload means no execution payload continuity for that branch.',
+          },
+          artifacts: [
+            { title: 'Parent-full Check', items: [
+              'latest_execution_payload_bid.block_hash = 0xcc10…77ef',
+              'latest_block_hash = 0xb771…9ad0',
+              'is_parent_block_full(state) = false',
+            ]},
+          ],
+          functions: ['process_withdrawals','is_parent_block_full'],
+          beaconWrites: [
+            'No withdrawals applied',
+            'No payload_expected_withdrawals refresh on this branch',
+          ],
+          storeWrites: [
+            'Fork-choice view still tracks the branch as EMPTY-parent behavior',
+          ],
+          why: 'The child block inherits the fact that the parent payload was never delivered on this branch.',
+          notes: [
+            'execution_payload_availability is not used for is_parent_block_full; the parent-full check compares hashes.',
+          ],
+        },
+        {
+          kicker: 'Epoch boundary',
+          title: 'Epoch processing handles old pending entries and shifts the PTC window',
+          status: 'mixed',
+          summary: 'When the epoch ends, process_epoch runs process_builder_pending_payments and process_ptc_window. In this example, Slot A already queued its builder withdrawal during process_execution_payload; epoch processing is about older pending entries and committee rollover.',
+          lanes: {
+            users: 'Users only see the high-level chain continue into the next epoch.',
+            builder: 'Atlas already has a queued withdrawal on the full-path state. Older unresolved pending entries are evaluated now.',
+            proposer: 'No special proposer action beyond the normal epoch transition.',
+            beacon: 'process_builder_pending_payments scans the previous-epoch half of builder_pending_payments; process_ptc_window shifts cached committees.',
+            fork: 'Fork-choice uses the refreshed ptc_window for lookahead slots after epoch rollover.',
+            attesters: 'New committees and deadlines apply in the next epoch.',
+            ptc: 'PTC assignments for the new lookahead epoch are computed and cached.',
+            execution: 'No special execution call here; this is consensus-layer epoch processing.',
+          },
+          artifacts: [
+            { title: 'Epoch Summary', items: [
+              'Slot A outcome: FULL',
+              'Slot B outcome in this story: still PENDING locally',
+              'Slot C outcome: EMPTY parent branch',
+            ]},
+          ],
+          functions: ['process_epoch','process_builder_pending_payments','get_builder_payment_quorum_threshold','process_ptc_window','compute_ptc'],
+          beaconWrites: [
+            'builder_pending_payments previous-epoch window is rotated',
+            'ptc_window shifts forward by one epoch',
+          ],
+          storeWrites: [
+            'future fork-choice PTC lookups use the updated ptc_window',
+          ],
+          why: 'Epoch processing does not replace the two state transitions; it cleans up prior pending state and prepares future committees.',
+          notes: [
+            'process_execution_payload queues the current-slot builder payment on the full-path state.',
+            'process_builder_pending_payments is about the previous-epoch pending window, not the entire current-slot payment story.',
+          ],
+        },
+      ],
+    },
+    full: {
+      title: 'Slot A — FULL',
+      subtitle: 'Atlas delivers a valid envelope, the execution engine accepts it, and the local node gets the full path.',
+      badge: 'full',
+      slotMeta: 'Slot 395040 · proposer V1182 · builder B7 Atlas · block root 0xaa51…fe42',
+      steps: [],
+    },
+    pending: {
+      title: 'Slot B — PENDING',
+      subtitle: 'Boreal bid is committed, but the local node still has no payload envelope for the branch.',
+      badge: 'pending',
+      slotMeta: 'Slot 395041 · proposer V204 · builder B12 Boreal · block root 0xbb20…3c91',
+      steps: [],
+    },
+    empty: {
+      title: 'Slot C — EMPTY',
+      subtitle: 'Cinder bid is committed, but the full payload path never appears and child evaluation sees the parent as EMPTY.',
+      badge: 'empty',
+      slotMeta: 'Slot 395042 · proposer V877 · builder B19 Cinder · block root 0xcc77…aa10',
+      steps: [],
+    },
+  },
+};
+
+WORKED_EXAMPLE.modes.full.steps = [
+  WORKED_EXAMPLE.modes.story.steps[0],
+  WORKED_EXAMPLE.modes.story.steps[1],
+  WORKED_EXAMPLE.modes.story.steps[2],
+  WORKED_EXAMPLE.modes.story.steps[3],
+];
+WORKED_EXAMPLE.modes.pending.steps = [
+  WORKED_EXAMPLE.modes.story.steps[4],
+  {
+    kicker: 'Slot B · 395041',
+    title: 'Regular attestations can still increase payment.weight',
+    status: 'pending',
+    summary: 'Even though the envelope is absent locally, regular same-slot attestations for Slot B can still add effective_balance to builder_pending_payments[slot].weight.',
+    lanes: {
+      users: 'Users still do not see a delivered execution payload on this node.',
+      builder: 'Boreal has not yet delivered the envelope to this node.',
+      proposer: 'The proposer is already done; only later envelope delivery could resolve the branch.',
+      beacon: 'process_attestation may still raise payment.weight for Slot B when new participation flags are set.',
+      fork: 'The branch remains PENDING because payload_states[rootB] is absent.',
+      attesters: 'Same-slot regular attestations contribute weight exactly once per validator when new flags are set.',
+      ptc: 'PTC votes can arrive, but they only affect store votes, not payment.weight.',
+      execution: 'Still no execution payload import.',
+    },
+    artifacts: [
+      { title: 'Slot B Weight Snapshot', items: [
+        'payment.weight = 8,192 ETH-equivalent',
+        'quorum threshold example = 15,360 ETH-equivalent',
+        'weight source = regular same-slot attestations only',
+      ]},
+    ],
+    functions: ['process_attestation','is_attestation_same_slot','get_builder_payment_quorum_threshold'],
+    beaconWrites: ['builder_pending_payments[slotB].weight increases'],
+    storeWrites: ['No payload_states[rootB], so the branch is still unresolved in local fork choice'],
+    why: 'Payment weight can grow while the payload path is still unresolved.',
+    notes: ['PTC votes do not increase payment.weight.'],
+  },
+  {
+    kicker: 'Slot B · 395041',
+    title: 'Why Slot B stays PENDING in this example',
+    status: 'pending',
+    summary: 'The local node has block_states[rootB] but not payload_states[rootB]. That is the key distinction between PENDING and FULL.',
+    lanes: {
+      beacon: 'Block-side state exists; payload-side state does not.',
+      fork: 'get_head can consider the branch, but the FULL variant is unavailable locally.',
+    },
+    artifacts: [
+      { title: 'Known vs missing', items: [
+        'Known: block root, bid, proposer, pending payment, attestation flow',
+        'Missing: payload_states[rootB], latest_block_hash update for Slot B payload',
+      ]},
+    ],
+    functions: ['on_execution_payload_envelope','is_payload_timely','get_head'],
+    beaconWrites: [],
+    storeWrites: ['payload_states[rootB] still absent'],
+    why: 'PENDING means the branch may still become FULL later if the envelope arrives.',
+    notes: ['PENDING is unresolved; EMPTY is the no-full-payload branch.'],
+  },
+];
+WORKED_EXAMPLE.modes.empty.steps = [
+  WORKED_EXAMPLE.modes.story.steps[5],
+  WORKED_EXAMPLE.modes.story.steps[6],
+  {
+    kicker: 'Slot C · 395042',
+    title: 'Why Slot C is not merely delayed',
+    status: 'empty',
+    summary: 'The empty case is shown only once the later child context makes it explicit that the parent payload path did not materialize.',
+    lanes: {
+      beacon: 'Slot C had process_block but never process_execution_payload.',
+      fork: 'The EMPTY classification appears when child evaluation compares parent payload hashes.',
+    },
+    artifacts: [
+      { title: 'PENDING vs EMPTY', items: [
+        'PENDING = unresolved transport / local availability',
+        'EMPTY = later branch semantics with no full parent payload path',
+      ]},
+    ],
+    functions: ['get_parent_payload_status','get_node_children','get_head'],
+    beaconWrites: [],
+    storeWrites: ['EMPTY-parent branch becomes explicit in child evaluation'],
+    why: 'The example waits for child evaluation so the EMPTY label is justified rather than guessed.',
+    notes: ['This keeps the visualization closer to the spec than simply calling every missing envelope immediately EMPTY.'],
+  },
+];
+
+const WORKED_STEP_ENHANCEMENTS = {
+  story: [
+    {
+      metrics: [
+        ['Featured slot', '395040'],
+        ['Proposer', 'V1182'],
+        ['Builder', 'B7 / Atlas'],
+        ['Visible txs', '4'],
+      ],
+      stateSnapshot: [
+        ['state.slot', '395040 (pre-state)'],
+        ['state.ptc_window[395040 % 32]', '512 cached members · sample [11, 44, 91, 118, …]'],
+        ['state.latest_block_hash', '0x8f3a…12c4'],
+      ],
+      storeSnapshot: [
+        ['store.blocks[rootA]', 'not imported yet'],
+        ['store.payload_states[rootA]', 'not imported yet'],
+      ],
+    },
+    {
+      metrics: [
+        ['Branch status', 'PENDING'],
+        ['Bid value', '1.84 ETH'],
+        ['Blob commitments', '2'],
+        ['Pending payment slot', '48 (32 + 395040 % 32)'],
+      ],
+      stateSnapshot: [
+        ['latest_execution_payload_bid.block_hash', '0xb771…9ad0'],
+        ['latest_execution_payload_bid.builder_index', 'B7'],
+        ['builder_pending_payments[48].withdrawal.amount', '1.84 ETH'],
+        ['payload_expected_withdrawals', '[builder FIFO + validator partial + builder sweep + validator sweep]'],
+      ],
+      storeSnapshot: [
+        ['blocks[0xaa51…fe42]', 'present'],
+        ['block_states[0xaa51…fe42]', 'present'],
+        ['payload_states[0xaa51…fe42]', 'absent'],
+      ],
+    },
+    {
+      metrics: [
+        ['Branch status', 'FULL'],
+        ['Payload block hash', '0xb771…9ad0'],
+        ['Execution requests', '3'],
+        ['Delivered blobs', '2 commitments'],
+      ],
+      stateSnapshot: [
+        ['payload_states[rootA].execution_payload_availability[16]', '1'],
+        ['payload_states[rootA].latest_block_hash', '0xb771…9ad0'],
+        ['payload_states[rootA].builder_pending_withdrawals[0]', '1.84 ETH → 0xf33d…b007'],
+        ['payload_states[rootA].builder_pending_payments[48]', 'cleared to BuilderPendingPayment()'],
+      ],
+      storeSnapshot: [
+        ['payload_states[0xaa51…fe42]', 'present'],
+        ['fork-choice local full path', 'materialized'],
+        ['is_payload_timely(rootA)', 'eligible once threshold crossed'],
+      ],
+    },
+    {
+      metrics: [
+        ['Regular attesters', '576 new-flag participants'],
+        ['Example payment.weight', '18,432 ETH-eq'],
+        ['PTC threshold', '>256 / 512'],
+        ['Same-slot data.index', '0'],
+      ],
+      stateSnapshot: [
+        ['block_states[rootA].builder_pending_payments[48].weight', '18,432 ETH-eq'],
+        ['payload_states[rootA].builder_pending_withdrawals[0].amount', '1.84 ETH'],
+        ['execution_payload_availability[16]', '1 for non-same-slot payload matching'],
+      ],
+      storeSnapshot: [
+        ['latest_messages[V321]', '{slot: 395040, root: 0xaa51…fe42, payload_present: true}'],
+        ['payload_timeliness_vote[rootA][17]', 'true'],
+        ['payload_data_availability_vote[rootA][17]', 'true'],
+        ['notify_ptc_messages(payload_attestations)', 'expands aggregate into per-validator updates'],
+      ],
+    },
+    {
+      metrics: [
+        ['Branch status', 'PENDING'],
+        ['Bid value', '1.12 ETH'],
+        ['Local payload state', 'missing'],
+        ['Observed payment.weight', '8,192 ETH-eq'],
+      ],
+      stateSnapshot: [
+        ['latest_execution_payload_bid.block_hash', '0xc882…20aa'],
+        ['builder_pending_payments[49].withdrawal.amount', '1.12 ETH'],
+        ['builder_pending_payments[49].weight', '8,192 ETH-eq'],
+        ['latest_block_hash', 'still 0xb771…9ad0 from Slot A payload'],
+      ],
+      storeSnapshot: [
+        ['blocks[rootB]', 'present'],
+        ['block_states[rootB]', 'present'],
+        ['payload_states[rootB]', 'absent'],
+        ['is_payload_timely(rootB)', 'false (local payload missing)'],
+      ],
+    },
+    {
+      metrics: [
+        ['Branch status', 'EMPTY'],
+        ['Slot C bid hash', '0xcc10…77ef'],
+        ['Child slot', '395043'],
+        ['Parent payload comparison', 'mismatch'],
+      ],
+      stateSnapshot: [
+        ['latest_execution_payload_bid.block_hash', '0xcc10…77ef'],
+        ['latest_block_hash', '0xb771…9ad0'],
+        ['execution_payload_availability[18]', '0'],
+      ],
+      storeSnapshot: [
+        ['payload_states[rootC]', 'absent'],
+        ['child bid.parent_block_hash', '0xb771…9ad0'],
+        ['parent Slot C bid.block_hash', '0xcc10…77ef'],
+        ['get_parent_payload_status(store, childC)', 'EMPTY'],
+      ],
+    },
+    {
+      metrics: [
+        ['Parent-full check', 'false'],
+        ['Withdrawals applied', '0'],
+        ['Skipped phase', 'process_withdrawals'],
+        ['Observed branch', 'EMPTY-parent'],
+      ],
+      stateSnapshot: [
+        ['latest_execution_payload_bid.block_hash', '0xcc10…77ef'],
+        ['latest_block_hash', '0xb771…9ad0'],
+        ['is_parent_block_full(state)', 'false'],
+        ['payload_expected_withdrawals refresh', 'not executed on this branch'],
+      ],
+      storeSnapshot: [
+        ['fork-choice parent branch', 'EMPTY'],
+        ['child block root', '0xdd43…9b70'],
+      ],
+    },
+  ],
+};
+
+WORKED_EXAMPLE.modes.story.steps.forEach((step, idx) => Object.assign(step, WORKED_STEP_ENHANCEMENTS.story[idx] || {}));
+
+Object.assign(WORKED_EXAMPLE.modes.pending.steps[1], {
+  metrics: [
+    ['Branch status', 'PENDING'],
+    ['payment.weight', '8,192 ETH-eq'],
+    ['Quorum threshold', '15,360 ETH-eq'],
+    ['Envelope imported?', 'No'],
+  ],
+  stateSnapshot: [
+    ['builder_pending_payments[49].weight', '8,192 ETH-eq'],
+    ['builder_pending_payments[49].withdrawal.amount', '1.12 ETH'],
+  ],
+  storeSnapshot: [
+    ['payload_states[rootB]', 'absent'],
+    ['payload_timeliness_vote[rootB][41]', 'true from one PTC member'],
+  ],
+});
+
+Object.assign(WORKED_EXAMPLE.modes.pending.steps[2], {
+  metrics: [
+    ['Known branch data', 'block + bid'],
+    ['Missing branch data', 'payload_state'],
+    ['Local outcome', 'still PENDING'],
+    ['Resolution path', 'envelope arrival'],
+  ],
+  stateSnapshot: [
+    ['latest_execution_payload_bid.block_hash', '0xc882…20aa'],
+    ['execution_payload_availability[17]', '0'],
+  ],
+  storeSnapshot: [
+    ['block_states[rootB]', 'present'],
+    ['payload_states[rootB]', 'absent'],
+    ['get_node_children(..., pendingNodeB)', '[EMPTY variant only until payload arrives locally]'],
+  ],
+});
+
+Object.assign(WORKED_EXAMPLE.modes.empty.steps[2], {
+  metrics: [
+    ['PENDING vs EMPTY', 'child-context dependent'],
+    ['Slot C payload state', 'missing'],
+    ['Parent classification', 'EMPTY'],
+    ['Why not just delayed?', 'later child confirms mismatch'],
+  ],
+  stateSnapshot: [
+    ['latest_block_hash', '0xb771…9ad0'],
+    ['latest_execution_payload_bid.block_hash', '0xcc10…77ef'],
+  ],
+  storeSnapshot: [
+    ['payload_states[rootC]', 'absent'],
+    ['get_parent_payload_status(childOfC)', 'EMPTY'],
+  ],
+});
+
+let workedMode = 'story';
+let workedStepIndex = 0;
+
+function renderWorkedExampleStatic() {
+  document.getElementById('worked-strip').innerHTML = WORKED_EXAMPLE.strip.map((item, idx) => `
+    <div class="we-strip-item">
+      <div class="we-strip-num">${idx + 1}</div>
+      <div class="we-strip-title">${item.title}</div>
+      <div class="we-strip-desc">${item.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('worked-truths').innerHTML = WORKED_EXAMPLE.truths.map(t => `
+    <div class="we-truth"><strong>Rule:</strong> ${t}</div>
+  `).join('');
+
+  document.getElementById('worked-comparison').innerHTML = WORKED_EXAMPLE.comparison.map(card => `
+    <div class="we-comp-card">
+      <span class="we-badge ${card.status}">${card.title}</span>
+      <h4>${card.title} Path</h4>
+      <p>${card.desc}</p>
+      <ul>${card.points.map(point => `<li>${point}</li>`).join('')}</ul>
+      <div class="fn-list">${card.functions.map(name => workedFnTag(name)).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function workedFnTag(name) {
+  const fn = FUNCTIONS.find(f => f.name === name);
+  const type = fn ? fn.type : 'core';
+  return `<span class="fn-tag ${type}" onclick="showFnModal('${name}')">${name}</span>`;
+}
+
+function workedArtifactHtml(artifact) {
+  return `
+    <div class="we-artifact">
+      <h4>${artifact.title}</h4>
+      ${artifact.keyvals ? artifact.keyvals.map(([k, v]) => `<div class="we-kv"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('') : ''}
+      ${artifact.items ? `<ul>${artifact.items.map(item => `<li>${item}</li>`).join('')}</ul>` : ''}
+    </div>
+  `;
+}
+
+function workedSummaryCardHtml([label, value]) {
+  return `
+    <div class="we-summary-card">
+      <h4>${label}</h4>
+      <div class="value we-mono">${value}</div>
+    </div>
+  `;
+}
+
+function workedSnapshotHtml(title, rows) {
+  return `
+    <div class="we-snapshot">
+      <h4>${title}</h4>
+      ${rows && rows.length ? rows.map(([k, v]) => `<div class="we-kv"><div class="k">${k}</div><div class="v we-mono">${v}</div></div>`).join('') : `<div class="we-snapshot-empty">No snapshot values for this step.</div>`}
+    </div>
+  `;
+}
+
+function renderWorkedExample() {
+  const mode = WORKED_EXAMPLE.modes[workedMode];
+  const step = mode.steps[workedStepIndex];
+
+  document.querySelectorAll('[data-example-mode]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.exampleMode === workedMode);
+  });
+
+  document.getElementById('worked-meta').innerHTML = `
+    <span class="we-badge ${mode.badge}">${workedMode === 'story' ? 'Three outcomes' : mode.title}</span>
+    <p><strong>${mode.title}</strong><br>${mode.subtitle}<br><span style="color:var(--cyan);">${mode.slotMeta}</span></p>
+  `;
+
+  document.getElementById('worked-stepper').innerHTML = mode.steps.map((item, idx) => `
+    <div class="we-step ${idx === workedStepIndex ? 'active' : ''}" onclick="setWorkedStep(${idx})">
+      <div class="we-step-kicker">${item.kicker}</div>
+      <div class="we-step-title">${item.title}</div>
+      <div class="we-step-desc">${item.summary}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('worked-progress').innerHTML = `Step <strong>${workedStepIndex + 1}</strong> of <strong>${mode.steps.length}</strong> &middot; ${step.kicker}`;
+  document.getElementById('worked-prev').disabled = workedStepIndex === 0;
+  document.getElementById('worked-next').disabled = workedStepIndex === mode.steps.length - 1;
+
+  document.getElementById('worked-lanes').innerHTML = WORKED_LANES.map(lane => {
+    const content = step.lanes[lane.key];
+    return `
+      <div class="we-lane">
+        <div class="we-lane-label">${lane.label}</div>
+        <div class="we-lane-cell ${content ? '' : 'dim'}">${content || '—'}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('worked-detail').innerHTML = `
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h3 style="margin-bottom:6px;">${step.title}</h3>
+        <p style="color:var(--text2); font-size:13px; line-height:1.6; max-width:820px;">${step.summary}</p>
+      </div>
+      <span class="we-badge ${step.status}">${step.status.toUpperCase()}</span>
+    </div>
+
+    ${step.metrics && step.metrics.length ? `<div class="we-summary-grid">${step.metrics.map(workedSummaryCardHtml).join('')}</div>` : ''}
+
+    <div class="we-artifacts" style="margin-top:16px;">
+      ${(step.artifacts || []).map(workedArtifactHtml).join('')}
+    </div>
+
+    <div class="we-detail-grid">
+      <div class="we-detail-block">
+        <h4>Functions</h4>
+        ${step.functions && step.functions.length ? `<div class="fn-list">${step.functions.map(workedFnTag).join('')}</div>` : `<p>No consensus-layer function runs yet at this step.</p>`}
+      </div>
+      <div class="we-detail-block">
+        <h4>Why This Status</h4>
+        <p>${step.why}</p>
+      </div>
+    </div>
+
+    <div class="we-detail-grid">
+      <div class="we-detail-block">
+        <h4>Beacon State Writes</h4>
+        ${step.beaconWrites && step.beaconWrites.length ? `<ul>${step.beaconWrites.map(item => `<li>${item}</li>`).join('')}</ul>` : `<p>No beacon-state writes at this step.</p>`}
+      </div>
+      <div class="we-detail-block">
+        <h4>Fork-Choice Store Writes</h4>
+        ${step.storeWrites && step.storeWrites.length ? `<ul>${step.storeWrites.map(item => `<li>${item}</li>`).join('')}</ul>` : `<p>No fork-choice store writes at this step.</p>`}
+      </div>
+    </div>
+
+    <div class="we-snapshot-grid">
+      ${workedSnapshotHtml('Raw Beacon-State Snapshot', step.stateSnapshot)}
+      ${workedSnapshotHtml('Raw Fork-Choice Snapshot', step.storeSnapshot)}
+    </div>
+
+    <div class="we-detail-grid">
+      <div class="we-detail-block">
+        <h4>Spec Notes</h4>
+        ${step.notes && step.notes.length ? `<ul>${step.notes.map(item => `<li>${item}</li>`).join('')}</ul>` : `<p>No extra notes.</p>`}
+      </div>
+      <div class="we-detail-block">
+        <h4>Reading Hint</h4>
+        <p>Use the actor lanes for the narrative, then the artifact cards for exact example data, then the function tags to jump into the spec-oriented modal view.</p>
+      </div>
+    </div>
+  `;
+}
+
+function setWorkedMode(mode) {
+  workedMode = mode;
+  workedStepIndex = 0;
+  renderWorkedExample();
+}
+
+function setWorkedStep(idx) {
+  workedStepIndex = idx;
+  renderWorkedExample();
+}
 
 const STATE_FIELDS = [
   { name: 'genesis_time', type: 'uint64', status: 'existing', desc: 'Unix timestamp of genesis.' },
@@ -1847,6 +2872,19 @@ document.getElementById('fn-search').addEventListener('input', (e) => {
   renderFunctions(activeFilter, e.target.value);
 });
 
+document.querySelectorAll('[data-example-mode]').forEach(btn => {
+  btn.addEventListener('click', () => setWorkedMode(btn.dataset.exampleMode));
+});
+
+document.getElementById('worked-prev').addEventListener('click', () => {
+  if (workedStepIndex > 0) setWorkedStep(workedStepIndex - 1);
+});
+
+document.getElementById('worked-next').addEventListener('click', () => {
+  const mode = WORKED_EXAMPLE.modes[workedMode];
+  if (workedStepIndex < mode.steps.length - 1) setWorkedStep(workedStepIndex + 1);
+});
+
 // State fields
 function renderStateFields() {
   const container = document.getElementById('state-fields');
@@ -1919,8 +2957,8 @@ function showEpochSlotDetail(idx) {
     <h3>Slot ${idx}</h3>
     <p style="color:${statusColor}; font-weight:600; margin-bottom:8px;">${statusText}</p>
     <p style="color:var(--text2); line-height:1.6;">
-      ${status === 'full' ? 'The builder delivered the execution payload on time. PTC attested to availability. The builder pending payment will be honored at epoch boundary if quorum is met.' :
-        status === 'pending' ? 'The payload was delivered but PTC quorum has not yet been reached. Payment status is uncertain until more attestations arrive.' :
+      ${status === 'full' ? 'The builder delivered the execution payload on time. The node imported the envelope, marked the payload available, and the full-path state can queue the current-slot builder withdrawal.' :
+        status === 'pending' ? 'The bid is known, but the payload path is still unresolved on this node. Regular same-slot attestations may still accumulate payment weight while the branch remains PENDING.' :
         'The builder failed to deliver the execution payload. The block is empty (no execution). process_withdrawals will skip on the next block. Builder does not receive payment.'}
     </p>
     <div style="margin-top:12px;">
@@ -2062,6 +3100,8 @@ renderCallGraph('block');
 renderFunctions();
 renderStateFields();
 initEpoch();
+renderWorkedExampleStatic();
+renderWorkedExample();
 
 // ===================== HOVER TOOLTIPS =====================
 const tooltip = document.getElementById('tooltip');
