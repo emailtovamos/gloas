@@ -3199,25 +3199,45 @@ const VW_SCENARIOS = {
     status: 'full',
     steps: [
       { label: 'Txs enter mempool', from: 'users', to: 'builder', type: 'p2p', msg: 'ETH transfer, USDC transfer, Uniswap swap, blob tx',
-        bs: [], fc: [], detail: 'Users submit transactions. Builder Atlas collects them for payload construction.' },
+        bs: [], fc: [],
+        detail: 'Users submit transactions. Builder Atlas collects them for payload construction. The builder also prepares execution_requests (DepositRequest, WithdrawalRequest, ConsolidationRequest) that will be included in the envelope later.',
+        fns: [],
+        checks: ['Builder simulates payload locally', 'Selects fee_recipient and blob commitments'],
+        artifacts: [{t:'Mempool Txs', items:['0xa11c…01 — ETH: Alice → Bob (1.25 ETH)','0xa11c…02 — ERC-20: Alice → Carol (4,000 USDC)','0xdave…03 — Uniswap swap','0xroll…04 — Blob tx: L2 batch']}, {t:'Planned execution_requests', items:['DepositRequest(pubkey=0x9ab… amount=32 ETH)','WithdrawalRequest(validator=0x1024… amount=2 ETH)','ConsolidationRequest(source=0x55… target=0x77…)']}] },
       { label: 'Atlas signs bid', from: 'builder', to: 'proposer', type: 'p2p', msg: 'SignedExecutionPayloadBid (block_hash 0xb771…, value 1.84 ETH)',
-        bs: [], fc: [], detail: 'Builder commits block_hash, value, fee_recipient, and 2 blob commitments. Builder cannot change the payload after this.' },
+        bs: [], fc: [],
+        detail: 'Builder commits to a specific block_hash (which locks the transaction list), value (payment to proposer), fee_recipient, gas_limit, prev_randao, and blob_kzg_commitments. Once signed, the builder cannot change the payload content.',
+        fns: [],
+        checks: ['Builder signs with DOMAIN_BEACON_BUILDER', 'block_hash commits the exact payload content'],
+        artifacts: [{t:'SignedExecutionPayloadBid', items:['builder_index: B7 / Atlas','slot: 395040','block_hash: 0xb771…9ad0','value: 1.84 ETH','fee_recipient: 0xf33d…b007','blob_kzg_commitments: [0x11aa…7c, 0x93fe…2b]','parent_block_hash: 0x8f3a…12c4','prev_randao: 0x6b29…ef01']}] },
       { label: 'Beacon block gossiped', from: 'proposer', to: 'nodes', type: 'p2p', msg: 'SignedBeaconBlock with bid (no execution payload)',
-        bs: ['builder_pending_payments[slot] = {weight:0, amount:1.84 ETH}', 'latest_execution_payload_bid = Atlas bid', 'payload_expected_withdrawals cached'],
+        bs: ['builder_pending_payments[slot] = {weight:0, amount:1.84 ETH}', 'latest_execution_payload_bid = Atlas bid', 'payload_expected_withdrawals cached via update_payload_expected_withdrawals'],
         fc: ['blocks[0xaa51…] = block', 'block_states[0xaa51…] = post-block state', 'Node: PENDING'],
-        detail: 'State transition #1: process_block runs. Bid verified via verify_execution_payload_bid_signature. Pending payment recorded. Branch born as PENDING.' },
+        detail: 'State Transition #1 fires. process_block runs all 7 sub-steps in order. The bid is verified and a pending payment is recorded. The branch is born as PENDING because no envelope exists yet.',
+        fns: ['process_block','process_block_header','process_withdrawals','update_payload_expected_withdrawals','is_parent_block_full','process_execution_payload_bid','verify_execution_payload_bid_signature','is_active_builder','can_builder_cover_bid','process_randao','process_eth1_data','process_operations','process_attestation','process_payload_attestation','process_sync_aggregate','on_block'],
+        checks: ['block.slot == state.slot','proposer_index valid','Builder B7 is active (deposit finalized, not exiting)','Builder balance covers 1.84 ETH bid','BLS signature valid via verify_execution_payload_bid_signature','bid.slot == state.slot','bid.parent_block_hash == state.latest_block_hash','bid.prev_randao == get_randao_mix(state, epoch)','is_parent_block_full gates process_withdrawals'],
+        artifacts: [{t:'BeaconBlockBody (Gloas)', items:['signed_execution_payload_bid ✓','payload_attestations = [] (first slot)','execution_payload = REMOVED','blob_kzg_commitments = REMOVED','execution_requests = REMOVED (moved to envelope)']}] },
       { label: 'Envelope delivered', from: 'builder', to: 'nodes', type: 'exec', msg: 'SignedExecutionPayloadEnvelope (4 txs + 3 execution_requests)',
-        bs: ['execution_payload_availability[slot] = 1', 'latest_block_hash = 0xb771…', 'builder payment → builder_pending_withdrawals'],
+        bs: ['execution_payload_availability[slot] = 1', 'latest_block_hash = 0xb771…9ad0', 'builder payment → builder_pending_withdrawals', 'Deposit/withdrawal/consolidation requests applied'],
         fc: ['payload_states[0xaa51…] = post-payload state', 'Node: PENDING → FULL'],
-        detail: 'State transition #2: process_execution_payload verifies envelope against bid, runs execution engine, processes deposit/withdrawal/consolidation requests, queues builder payment.' },
-      { label: 'Attestations (t=3s)', from: 'attesters', to: 'nodes', type: 'payment', msg: '576 validators attest, payment.weight += 18,432 ETH',
-        bs: ['builder_pending_payments[slot].weight = 18,432 ETH'],
+        detail: 'State Transition #2 fires independently. process_execution_payload verifies the envelope signature, validates consistency with the committed bid (block_hash, gas_limit, prev_randao), checks withdrawals match payload_expected_withdrawals, runs the execution engine, then processes deposit/withdrawal/consolidation requests from the envelope. The current-slot builder payment is queued to builder_pending_withdrawals.',
+        fns: ['on_execution_payload_envelope','process_execution_payload','verify_execution_payload_envelope_signature','process_deposit_request','apply_deposit_for_builder','process_withdrawal_request','process_consolidation_request'],
+        checks: ['Envelope signature valid (builder or proposer for self-builds)','envelope.beacon_block_root == hash(latest_block_header)','envelope.builder_index == committed_bid.builder_index','committed_bid.block_hash == payload.block_hash','committed_bid.gas_limit == payload.gas_limit','payload.withdrawals == state.payload_expected_withdrawals','payload.parent_hash == state.latest_block_hash','payload.timestamp == compute_time_at_slot(state, slot)','execution_engine.verify_and_notify_new_payload succeeds'],
+        artifacts: [{t:'ExecutionPayloadEnvelope', items:['beacon_block_root: 0xaa51…fe42','builder_index: B7','slot: 395040','payload.block_hash: 0xb771…9ad0','state_root: 0x44ce…0f92']}, {t:'Payload Transactions', items:['Alice → Bob ETH transfer','Alice → Carol USDC transfer','Dave Uniswap swap','Rollup blob tx']}, {t:'execution_requests', items:['DepositRequest(pubkey=0x9ab…)','WithdrawalRequest(validator=0x1024…)','ConsolidationRequest(source=0x55…)']}] },
+      { label: 'Attestations (t=3s, 25%)', from: 'attesters', to: 'nodes', type: 'payment', msg: '576 validators attest, payment.weight += 18,432 ETH',
+        bs: ['builder_pending_payments[slot].weight = 18,432 ETH', 'epoch_participation flags updated', 'Proposer reward accumulated'],
         fc: ['latest_messages[i] = {slot, root, payload_present}'],
-        detail: 'Regular same-slot attestations add effective_balance to payment.weight when new participation flags set. PTC votes do NOT affect this.' },
-      { label: 'PTC votes (t=9s)', from: 'ptc', to: 'nodes', type: 'forkchoice', msg: 'payload_present=true, blob_data_available=true (410/512)',
+        detail: 'At ATTESTATION_DUE_BPS_GLOAS (25% of slot = 3s), committee attesters vote. process_attestation checks: for same-slot attestations where new participation flags are set AND payment.withdrawal.amount > 0, the validator\'s effective_balance is added to payment.weight. Each validator contributes exactly once. attestation.data.index encodes payload availability (matched against execution_payload_availability[slot] for non-same-slot attestations).',
+        fns: ['process_attestation','is_attestation_same_slot','get_attestation_participation_flag_indices','update_latest_messages'],
+        checks: ['data.index < 2 (Gloas constraint)','Same-slot: data.index == 0','New participation flag must be set for weight contribution','Each validator contributes weight exactly once per slot'],
+        artifacts: [{t:'Attestation Sample', items:['data.slot = 395040','data.index = 0','576 validators with new flags','effective_balance per validator ≈ 32 ETH','Total weight: 576 × 32 = 18,432 ETH']}] },
+      { label: 'PTC votes (t=9s, 75%)', from: 'ptc', to: 'nodes', type: 'forkchoice', msg: 'payload_present=true, blob_data_available=true (410/512)',
         bs: [],
-        fc: ['payload_timeliness_vote[0xaa51…][i] = true', 'payload_data_availability_vote[0xaa51…][i] = true'],
-        detail: 'PTC messages update fork-choice store arrays only. They do NOT change payment.weight. is_payload_timely requires >256/512 AND local payload_states[root] exists.' },
+        fc: ['payload_timeliness_vote[0xaa51…][i] = true (410 members)', 'payload_data_availability_vote[0xaa51…][i] = true (410 members)', 'is_payload_timely = true (410 > 256)', 'is_payload_data_available = true (410 > 256)'],
+        detail: 'At 75% of slot (9s), PTC members attest with PayloadAttestationData containing two booleans: payload_present and blob_data_available. on_payload_attestation_message writes these into per-block vote arrays in the fork-choice store. These votes do NOT change payment.weight. is_payload_timely and is_payload_data_available require >256/512 votes AND local payload_states[root] to exist.',
+        fns: ['on_payload_attestation_message','compute_ptc','get_ptc','is_payload_timely','is_payload_data_available','get_head','get_weight','get_payload_status_tiebreaker'],
+        checks: ['ptc_message.validator_index in ptc (must be PTC member)','data.slot == state.slot','BLS signature valid (if from wire)','Threshold: >256/512 for is_payload_timely','is_payload_timely also requires payload_states[root] to exist locally'],
+        artifacts: [{t:'PayloadAttestationMessage', items:['validator_index: 211','beacon_block_root: 0xaa51…fe42','slot: 395040','payload_present: true','blob_data_available: true']}, {t:'Fork-choice impact', items:['get_head sorts by (get_weight, root, get_payload_status_tiebreaker)','FULL path preferred as tie-breaker over PENDING/EMPTY','Attestation score + proposer boost drive primary weight']}] },
     ]
   },
   b: {
@@ -3225,43 +3245,72 @@ const VW_SCENARIOS = {
     status: 'pending',
     steps: [
       { label: 'Boreal signs bid', from: 'builder', to: 'proposer', type: 'p2p', msg: 'SignedExecutionPayloadBid (block_hash 0xc882…, value 1.12 ETH)',
-        bs: [], fc: [], detail: 'Builder Boreal commits a bid for Slot B.' },
+        bs: [], fc: [],
+        detail: 'Builder Boreal commits a bid for Slot B with block_hash 0xc882…20aa.',
+        fns: [],
+        checks: ['Builder signs with DOMAIN_BEACON_BUILDER'],
+        artifacts: [{t:'SignedExecutionPayloadBid', items:['builder_index: B12 / Boreal','slot: 395041','block_hash: 0xc882…20aa','value: 1.12 ETH','fee_recipient: 0xbeef…1204']}] },
       { label: 'Beacon block gossiped', from: 'proposer', to: 'nodes', type: 'p2p', msg: 'SignedBeaconBlock with Boreal bid',
         bs: ['builder_pending_payments[slot] = {weight:0, amount:1.12 ETH}', 'latest_execution_payload_bid = Boreal bid'],
         fc: ['blocks[rootB] = block', 'block_states[rootB] = state', 'Node: PENDING'],
-        detail: 'State transition #1 runs. Branch is PENDING — no envelope yet.' },
+        detail: 'State Transition #1 runs: process_block verifies Boreal\'s bid, records pending payment. Branch is PENDING — no envelope yet.',
+        fns: ['process_block','process_block_header','process_withdrawals','process_execution_payload_bid','verify_execution_payload_bid_signature','is_active_builder','can_builder_cover_bid','process_operations','on_block'],
+        checks: ['Builder B12 active and can cover 1.12 ETH','Bid signature valid','Slot/parent_hash/prev_randao match'],
+        artifacts: [{t:'What is known locally', items:['Beacon block root known','Bid committed','No envelope imported yet','payload_states[rootB] MISSING']}] },
       { label: 'Attestations arrive', from: 'attesters', to: 'nodes', type: 'payment', msg: 'Same-slot attestations still accumulate payment weight',
         bs: ['builder_pending_payments[slot].weight += effective_balances'],
         fc: ['latest_messages updated'],
-        detail: 'Payment weight accumulates even without the envelope. Attesters may not know payload status yet.' },
+        detail: 'Payment weight accumulates even without the envelope — attesters may not know payload status yet. process_attestation adds effective_balance for same-slot attestations where new participation flags are set and payment amount > 0.',
+        fns: ['process_attestation','is_attestation_same_slot'],
+        checks: ['Same-slot attestation with new flags','payment.withdrawal.amount > 0 (1.12 ETH)'],
+        artifacts: [] },
       { label: 'Envelope never arrives', from: 'builder', to: 'nodes', type: 'exec', msg: '⏳ SignedExecutionPayloadEnvelope not received by this node',
         bs: [],
         fc: ['payload_states[rootB] MISSING', 'Node stays PENDING'],
-        detail: 'The envelope may exist on the network but this node hasn\'t imported it. Branch remains PENDING — not yet EMPTY. Child slot evaluation will determine final status.' },
-      { label: 'PTC votes split', from: 'ptc', to: 'nodes', type: 'forkchoice', msg: 'payload_present: 180 true / 332 false (below 256 threshold)',
+        detail: 'The envelope may exist elsewhere on the network, but this node hasn\'t imported it. process_execution_payload never runs. Branch remains PENDING — not yet EMPTY. The distinction matters: PENDING means unresolved, EMPTY means the full payload path definitively did not materialize for a branch.',
+        fns: [],
+        checks: ['No process_execution_payload runs','No execution_payload_availability update','No latest_block_hash update'],
+        artifacts: [{t:'What is still missing', items:['payload_states[rootB] does not exist','execution_payload_availability[slot] still 0','latest_block_hash NOT updated for this slot','Builder payment NOT queued (stays in pending_payments)']}] },
+      { label: 'PTC votes split', from: 'ptc', to: 'nodes', type: 'forkchoice', msg: 'payload_present: 180/512 true (below 256 threshold)',
         bs: [],
-        fc: ['payload_timeliness_vote mostly false', 'is_payload_timely = false'],
-        detail: 'PTC votes reflect that most members didn\'t see the payload. is_payload_timely stays false. get_head tie-breaker will prefer FULL branches over this PENDING one.' },
+        fc: ['payload_timeliness_vote mostly false', 'is_payload_timely = false (180 < 256)'],
+        detail: 'PTC votes reflect that most members didn\'t see the payload. is_payload_timely stays false because 180 < 256 threshold. get_head sorts by (get_weight, root, get_payload_status_tiebreaker) — PENDING branches lose the tie-breaker to FULL ones.',
+        fns: ['on_payload_attestation_message','get_ptc','is_payload_timely','get_head','get_weight','get_payload_status_tiebreaker'],
+        checks: ['180 true votes < 256 threshold','is_payload_timely requires BOTH >256 votes AND local payload_states[root]','Neither condition met here'],
+        artifacts: [{t:'Fork-choice impact', items:['PENDING node gets attestation_score + proposer_boost as weight','But tie-breaker: FULL > PENDING > EMPTY','Slot B branch is viable but disadvantaged vs Slot A (FULL)']}] },
     ]
   },
   c: {
     title: 'Slot C — EMPTY',
     status: 'empty',
     steps: [
-      { label: 'No builder bid available', from: 'builder', to: 'proposer', type: 'p2p', msg: 'Self-build: proposer uses own empty/minimal bid',
-        bs: [], fc: [], detail: 'No external builder commits a bid. The proposer may self-build or include a minimal bid.' },
+      { label: 'No builder bid', from: 'builder', to: 'proposer', type: 'p2p', msg: 'Self-build: proposer uses own minimal bid (value=0)',
+        bs: [], fc: [],
+        detail: 'No external builder commits a bid. The proposer self-builds with a minimal/empty bid. With value=0, no meaningful payment will be tracked.',
+        fns: [],
+        checks: [],
+        artifacts: [{t:'Self-build bid', items:['builder_index: proposer self-reference','value: 0','block_hash: self-computed']}] },
       { label: 'Beacon block gossiped', from: 'proposer', to: 'nodes', type: 'p2p', msg: 'SignedBeaconBlock (self-build, value=0)',
         bs: ['builder_pending_payments[slot] = {weight:0, amount:0}'],
-        fc: ['blocks[rootC] = block', 'Node: PENDING'],
-        detail: 'State transition #1 runs. With amount=0, no meaningful payment is pending.' },
-      { label: 'No envelope materializes', from: 'builder', to: 'nodes', type: 'exec', msg: '✗ No payload delivered',
+        fc: ['blocks[rootC] = block', 'Node: PENDING initially'],
+        detail: 'State Transition #1 runs. With amount=0, the pending payment entry exists but carries no economic weight.',
+        fns: ['process_block','process_block_header','process_withdrawals','process_execution_payload_bid','process_operations','on_block'],
+        checks: ['Self-build still goes through process_execution_payload_bid','Bid amount = 0'],
+        artifacts: [] },
+      { label: 'No envelope materializes', from: 'builder', to: 'nodes', type: 'exec', msg: '✗ No payload delivered — ever',
         bs: [],
-        fc: ['payload_states[rootC] MISSING', 'get_parent_payload_status → EMPTY'],
-        detail: 'No envelope arrives. When child slot evaluates via get_node_children, get_parent_payload_status classifies this as EMPTY.' },
-      { label: 'Child slot impact', from: 'nodes', to: 'nodes', type: 'consensus', msg: '!is_parent_block_full(state) → process_withdrawals returns early',
-        bs: ['process_withdrawals skipped for child block'],
-        fc: ['EMPTY branch deprioritized by payload_status_tiebreaker'],
-        detail: 'The next block building on this branch sees is_parent_block_full = false (latest_execution_payload_bid.block_hash ≠ latest_block_hash), so process_withdrawals returns early. Fork choice tie-breaker penalizes EMPTY.' },
+        fc: ['payload_states[rootC] MISSING', 'get_parent_payload_status → EMPTY for child evaluation'],
+        detail: 'No envelope arrives and never will. When a child slot evaluates this branch, get_node_children calls get_parent_payload_status which classifies the parent as EMPTY because no payload_states[rootC] exists.',
+        fns: ['get_parent_payload_status','get_node_children'],
+        checks: ['payload_states[rootC] never created','get_parent_payload_status returns EMPTY'],
+        artifacts: [{t:'What never happens', items:['process_execution_payload never runs','execution_payload_availability stays 0','latest_block_hash NOT updated','No builder payment queued']}] },
+      { label: 'Child slot impact', from: 'nodes', to: 'nodes', type: 'consensus', msg: '!is_parent_block_full → process_withdrawals returns early',
+        bs: ['process_withdrawals skipped for child block (returns early)', 'No payload_expected_withdrawals cached for next slot'],
+        fc: ['EMPTY branch deprioritized: get_payload_status_tiebreaker returns lowest value', 'get_head prefers FULL > PENDING > EMPTY as tie-breaker'],
+        detail: 'The next block building on this EMPTY branch sees is_parent_block_full(state) = false because latest_execution_payload_bid.block_hash ≠ latest_block_hash (the bid was committed but the payload never arrived to update latest_block_hash). So process_withdrawals returns early — no withdrawals happen. Fork choice tie-breaker puts this branch last.',
+        fns: ['is_parent_block_full','process_withdrawals','get_head','get_payload_status_tiebreaker','get_weight'],
+        checks: ['is_parent_block_full: latest_execution_payload_bid.block_hash ≠ latest_block_hash','process_withdrawals: returns early when !is_parent_block_full','get_payload_status_tiebreaker: EMPTY gets lowest tie-breaker score'],
+        artifacts: [{t:'Downstream effects', items:['No withdrawals processed in child block','Builder never receives payment for this slot','Fork-choice strongly prefers alternative branches','Validators building on EMPTY branches risk orphaned blocks']}] },
     ]
   },
 };
@@ -3328,13 +3377,36 @@ function renderVwScene() {
     allBs = allBs.concat(scenario.steps[i].bs || []);
     allFc = allFc.concat(scenario.steps[i].fc || []);
   }
-  bsContent.innerHTML = allBs.length ? allBs.map(s => `<div style="padding:3px 0; border-bottom:1px solid var(--border);">&#8226; ${s}</div>`).join('') : '<span style="color:var(--text2);">No state changes yet</span>';
-  fcContent.innerHTML = allFc.length ? allFc.map(s => `<div style="padding:3px 0; border-bottom:1px solid var(--border);">&#8226; ${s}</div>`).join('') : '<span style="color:var(--text2);">No store changes yet</span>';
+  // Highlight new state entries
+  const prevBsCount = vwStepIdx > 0 ? scenario.steps.slice(0, vwStepIdx).reduce((n, s) => n + (s.bs||[]).length, 0) : 0;
+  const prevFcCount = vwStepIdx > 0 ? scenario.steps.slice(0, vwStepIdx).reduce((n, s) => n + (s.fc||[]).length, 0) : 0;
+  bsContent.innerHTML = allBs.length ? allBs.map((s, i) => `<div style="padding:3px 0; border-bottom:1px solid var(--border); ${i >= prevBsCount ? 'color:var(--green); font-weight:600;' : ''}">&#8226; ${s}</div>`).join('') : '<span style="color:var(--text2);">No state changes yet</span>';
+  fcContent.innerHTML = allFc.length ? allFc.map((s, i) => `<div style="padding:3px 0; border-bottom:1px solid var(--border); ${i >= prevFcCount ? 'color:var(--pink); font-weight:600;' : ''}">&#8226; ${s}</div>`).join('') : '<span style="color:var(--text2);">No store changes yet</span>';
+
+  // Functions for this step
+  const fnHtml = (step.fns && step.fns.length) ? step.fns.map(name => {
+    const fn = FUNCTIONS.find(f => f.name === name);
+    const type = fn ? fn.type : 'core';
+    return `<span class="fn-tag ${type}" onclick="showFnModal('${name}')">${name}</span>`;
+  }).join('') : '<span style="color:var(--text2);">No functions at this step</span>';
+
+  // Checks
+  const checksHtml = (step.checks && step.checks.length) ? `<ul style="font-size:11px; line-height:1.7; padding-left:14px; margin:0;">${step.checks.map(c => `<li>${c}</li>`).join('')}</ul>` : '';
+
+  // Artifacts
+  const artHtml = (step.artifacts && step.artifacts.length) ? step.artifacts.map(a => `<div style="margin-top:8px; padding:8px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:6px;"><strong style="font-size:11px; color:var(--accent2);">${a.t}</strong>${a.items ? `<ul style="font-size:10px; line-height:1.6; padding-left:14px; margin:4px 0 0; color:var(--text2);">${a.items.map(i => `<li>${i}</li>`).join('')}</ul>` : ''}</div>`).join('') : '';
+
   detContent.innerHTML = `
     <p style="margin-bottom:8px;">${step.detail}</p>
-    <div style="padding:6px 10px; background:var(--bg3); border-radius:6px; font-size:11px; color:var(--text2); margin-top:8px;">
+    <div style="padding:6px 10px; background:var(--bg3); border-radius:6px; font-size:11px; color:var(--text2); margin-bottom:10px;">
       <strong>Message:</strong> ${step.msg}
     </div>
+    <div style="margin-bottom:10px;">
+      <h4 style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text2); margin-bottom:6px;">Functions Involved</h4>
+      <div class="fn-list">${fnHtml}</div>
+    </div>
+    ${checksHtml ? `<div style="margin-bottom:10px;"><h4 style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text2); margin-bottom:6px;">Validation Checks</h4>${checksHtml}</div>` : ''}
+    ${artHtml ? `<div><h4 style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text2); margin-bottom:6px;">Data / Artifacts</h4>${artHtml}</div>` : ''}
   `;
 }
 
