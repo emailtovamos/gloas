@@ -409,6 +409,9 @@
   .vw-status-badge.full { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
   .vw-status-badge.pending { background: rgba(234,179,8,.15); color: var(--yellow); border: 1px solid rgba(234,179,8,.3); }
   .vw-status-badge.empty { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+  .vw-msg.transition .vw-msg-line { background: var(--orange) !important; height: 3px; }
+  .vw-msg.transition .vw-msg-label { background: rgba(249,115,22,.2); color: var(--orange); border-color: var(--orange); font-weight: 700; font-size: 11px; max-width: none; }
+  .vw-slot-marker { position: absolute; left: 0; right: 0; padding: 4px 16px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); border-top: 1px dashed var(--border); pointer-events: none; }
   @keyframes vwPulse { 0% { box-shadow: 0 0 0 0 rgba(99,102,241,.4); } 70% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } 100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } }
   .vw-actor.active { animation: vwPulse 1s ease; }
   .vw-actor.active .vw-actor-name { color: var(--accent2); }
@@ -635,7 +638,7 @@
   <!-- WORKED EXAMPLE -->
   <div class="view" id="view-worked-example">
     <h2>Worked Example</h2>
-    <p class="desc">A deterministic mini-epoch that shows one <code>FULL</code> slot, one <code>PENDING</code> slot, and one <code>EMPTY</code> slot end-to-end: user transactions, builder bids, beacon blocks, separate payload envelopes, regular attestations, PTC votes, fork-choice changes, and epoch-boundary behavior.</p>
+    <p class="desc">A deterministic mini-epoch that follows the latest Gloas model: the beacon block commits a bid, the payload envelope is verified on arrival, and the parent payload is applied only when the next beacon block is processed via <code>process_parent_execution_payload</code>. The example shows one <code>FULL</code> parent path, one <code>PENDING</code> branch, and one <code>EMPTY</code> parent branch.</p>
 
     <div class="card">
       <h3 style="font-size:15px;">Big Picture</h3>
@@ -713,7 +716,8 @@
     <!-- Controls -->
     <div style="display:flex; align-items:center; gap:12px; margin:16px 0; flex-wrap:wrap;">
       <div class="filters" id="vw-slot-btns">
-        <button class="filter-btn active" data-vw-slot="a">Slot A &mdash; FULL</button>
+        <button class="filter-btn active" data-vw-slot="full-story">Full Mini-Epoch</button>
+        <button class="filter-btn" data-vw-slot="a">Slot A &mdash; FULL</button>
         <button class="filter-btn" data-vw-slot="b">Slot B &mdash; PENDING</button>
         <button class="filter-btn" data-vw-slot="c">Slot C &mdash; EMPTY</button>
       </div>
@@ -1492,13 +1496,16 @@
 
 const FUNCTIONS = [
   // CORE - Two state transitions
-  { name: 'process_block', type: 'core', category: 'block', desc: 'State transition #1: block processing. Runs when a beacon block arrives. Does NOT include execution payload processing - that is a separate state transition.', calls: ['process_block_header','process_withdrawals','process_execution_payload_bid','process_randao','process_eth1_data','process_operations','process_sync_aggregate'], params: 'state, block', file: 'beacon-chain.md' },
-  { name: 'process_execution_payload', type: 'new', category: 'payload', desc: 'State transition #2: payload processing. Runs independently when the builder delivers the ExecutionPayloadEnvelope. Verifies envelope signature, validates against committed bid, runs execution engine, processes deposit/withdrawal/consolidation requests, queues builder payment, and updates latest_block_hash.', calls: ['verify_execution_payload_envelope_signature','process_deposit_request','process_withdrawal_request','process_consolidation_request'], params: 'state, signed_envelope, execution_engine, verify', file: 'beacon-chain.md' },
+  { name: 'process_block', type: 'core', category: 'block', desc: 'Current Gloas block processing. It begins with process_parent_execution_payload to apply the parent\'s verified payload effects, then processes the new block header, withdrawals, bid, operations, and sync aggregate.', calls: ['process_parent_execution_payload','process_block_header','process_withdrawals','process_execution_payload_bid','process_randao','process_eth1_data','process_operations','process_sync_aggregate'], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'process_execution_payload', type: 'modified', category: 'payload', desc: 'Removed in the latest Gloas master. Payload envelopes are now verified by verify_execution_payload_envelope on arrival and applied later through process_parent_execution_payload in the next block.', calls: [], params: 'removed', file: 'beacon-chain.md' },
   { name: 'process_epoch', type: 'modified', category: 'epoch', desc: 'Epoch boundary processing. Now includes builder pending payments and PTC window updates.', calls: ['process_justification_and_finalization','process_rewards_and_penalties','process_registry_updates','process_slashings','process_eth1_data_reset','process_pending_deposits','process_pending_consolidations','process_effective_balance_updates','process_builder_pending_payments','process_ptc_window'], params: 'state', file: 'beacon-chain.md' },
   { name: 'process_slot', type: 'modified', category: 'slot', desc: 'Per-slot processing. Caches state/block roots and resets execution payload availability for the next slot.', calls: [], params: 'state', file: 'beacon-chain.md' },
   { name: 'state_transition', type: 'core', category: 'block', desc: 'Top-level state transition for blocks. Processes slots up to block slot, then processes the block. Note: payload processing is a separate independent state transition.', calls: ['process_slot','process_epoch','process_block'], params: 'state, signed_block', file: 'beacon-chain.md' },
-  { name: 'process_operations', type: 'modified', category: 'block', desc: 'Processes block body operations. REMOVED: process_deposit_request, process_withdrawal_request, process_consolidation_request (moved to process_execution_payload). ADDED: process_payload_attestation.', calls: ['process_proposer_slashing','process_attester_slashing','process_attestation','process_deposit','process_voluntary_exit','process_bls_to_execution_change','process_payload_attestation'], params: 'state, body', file: 'beacon-chain.md' },
+  { name: 'process_operations', type: 'modified', category: 'block', desc: 'Processes block body operations. Execution requests are still removed from process_operations; in the latest Gloas master they are applied later by apply_parent_execution_payload when a child block extends a full parent. payload_attestations remain processed here.', calls: ['process_proposer_slashing','process_attester_slashing','process_attestation','process_deposit','process_voluntary_exit','process_bls_to_execution_change','process_payload_attestation'], params: 'state, body', file: 'beacon-chain.md' },
   { name: 'process_block_header', type: 'core', category: 'block', desc: 'Validates and applies block header. Checks slot, proposer index, parent root, state root.', calls: [], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'settle_builder_payment', type: 'new', category: 'payment', desc: 'Consumes a pending payment entry by appending its withdrawal to builder_pending_withdrawals when amount > 0, then clears the pending slot.', calls: [], params: 'state, payment_index', file: 'beacon-chain.md' },
+  { name: 'apply_parent_execution_payload', type: 'new', category: 'payload', desc: 'Applies the parent payload\'s execution requests at the child slot, settles the parent builder payment, sets execution_payload_availability for the parent slot, and updates latest_block_hash to the parent bid block_hash.', calls: ['process_deposit_request','process_withdrawal_request','process_consolidation_request','settle_builder_payment'], params: 'state, parent_bid, requests', file: 'beacon-chain.md' },
+  { name: 'process_parent_execution_payload', type: 'new', category: 'payload', desc: 'Called at the start of process_block. If the new bid builds on the parent\'s full payload, it verifies parent_execution_requests against parent_bid.execution_requests_root and applies the parent payload. If the parent is EMPTY, parent_execution_requests must be empty and the function returns early.', calls: ['apply_parent_execution_payload'], params: 'state, block', file: 'beacon-chain.md' },
 
   // NEW - Builder Management
   { name: 'add_builder_to_registry', type: 'new', category: 'builder', desc: 'Registers a new builder on-chain. Creates a Builder object with pubkey, execution address, balance, and deposit epoch.', calls: ['get_index_for_new_builder'], params: 'state, pubkey, withdrawal_credentials, amount, slot', file: 'beacon-chain.md' },
@@ -1510,7 +1517,7 @@ const FUNCTIONS = [
   { name: 'apply_deposit_for_builder', type: 'new', category: 'builder', desc: 'Applies a deposit for a builder. Creates new builder or tops up existing builder balance. Verifies deposit signature.', calls: ['add_builder_to_registry'], params: 'state, ...', file: 'beacon-chain.md' },
 
   // NEW - Execution Payload Bid
-  { name: 'process_execution_payload_bid', type: 'new', category: 'bid', desc: 'Processes the signed execution payload bid in a block. Verifies builder is active, can cover bid, validates signature via verify_execution_payload_bid_signature, checks slot/parent_hash/prev_randao match, and records pending payment.', calls: ['is_active_builder','can_builder_cover_bid','verify_execution_payload_bid_signature'], params: 'state, block', file: 'beacon-chain.md' },
+  { name: 'process_execution_payload_bid', type: 'new', category: 'bid', desc: 'Processes the signed execution payload bid in a block. Verifies builder activity, bid coverage, signature, slot/parent_hash/prev_randao consistency, and commits the bid including execution_requests_root for later parent-payload application.', calls: ['is_active_builder','can_builder_cover_bid','verify_execution_payload_bid_signature'], params: 'state, block', file: 'beacon-chain.md' },
   { name: 'verify_execution_payload_bid_signature', type: 'new', category: 'bid', desc: 'Verifies the BLS signature on an execution payload bid using the builder\'s public key from the registry and DOMAIN_BEACON_BUILDER.', calls: [], params: 'state, signed_bid', file: 'beacon-chain.md' },
   { name: 'verify_execution_payload_envelope_signature', type: 'new', category: 'payload', desc: 'Verifies the BLS signature on an execution payload envelope. Can be signed by either the builder or the proposer (for self-builds).', calls: [], params: 'state, signed_envelope', file: 'beacon-chain.md' },
 
@@ -1528,13 +1535,13 @@ const FUNCTIONS = [
   { name: 'get_builder_payment_quorum_threshold', type: 'new', category: 'payment', desc: 'Calculates quorum threshold: (total_active_balance / SLOTS_PER_EPOCH) * BUILDER_PAYMENT_THRESHOLD_NUMERATOR / BUILDER_PAYMENT_THRESHOLD_DENOMINATOR.', calls: [], params: 'state', file: 'beacon-chain.md' },
 
   // MODIFIED - Withdrawals
-  { name: 'process_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Handles both validator and builder withdrawals. Skips if parent block is empty. Gets expected withdrawals, applies them, and caches expected withdrawals in state.payload_expected_withdrawals via update_payload_expected_withdrawals.', calls: ['is_parent_block_full','get_expected_withdrawals','apply_withdrawals','update_payload_expected_withdrawals','update_builder_pending_withdrawals','update_next_withdrawal_builder_index'], params: 'state', file: 'beacon-chain.md' },
+  { name: 'process_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Handles both validator and builder withdrawals. In the latest Gloas master it runs after process_parent_execution_payload and returns early unless latest_block_hash == latest_execution_payload_bid.block_hash, i.e. unless the parent payload was actually applied.', calls: ['get_expected_withdrawals','apply_withdrawals','update_payload_expected_withdrawals','update_builder_pending_withdrawals','update_next_withdrawal_builder_index'], params: 'state', file: 'beacon-chain.md' },
   { name: 'get_expected_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Computes all expected withdrawals: builder direct, validator partial, builder sweep, validator sweep.', calls: ['get_builder_withdrawals','get_builders_sweep_withdrawals'], params: 'state', file: 'beacon-chain.md' },
   { name: 'get_builder_withdrawals', type: 'new', category: 'withdrawal', desc: 'Processes builder pending withdrawals (FIFO). Limited by MAX_WITHDRAWALS_PER_PAYLOAD - 1.', calls: [], params: 'state, withdrawal_index, prior_withdrawals', file: 'beacon-chain.md' },
   { name: 'get_builders_sweep_withdrawals', type: 'new', category: 'withdrawal', desc: 'Sweep-style withdrawals from builders whose withdrawable_epoch has passed. Rotates through builder list for fairness.', calls: [], params: 'state, withdrawal_index, prior_withdrawals', file: 'beacon-chain.md' },
   { name: 'apply_withdrawals', type: 'modified', category: 'withdrawal', desc: 'Applies withdrawal list. Now handles both builder indices (decreases builder balance) and validator indices.', calls: ['is_builder_index'], params: 'state, withdrawals', file: 'beacon-chain.md' },
   { name: 'is_parent_block_full', type: 'new', category: 'withdrawal', desc: 'Compares state.latest_execution_payload_bid.block_hash == state.latest_block_hash. True means the builder delivered the payload for the parent slot.', calls: [], params: 'state', file: 'beacon-chain.md' },
-  { name: 'update_payload_expected_withdrawals', type: 'new', category: 'withdrawal', desc: 'Caches the computed expected withdrawals into state.payload_expected_withdrawals for later verification by process_execution_payload.', calls: [], params: 'state, withdrawals', file: 'beacon-chain.md' },
+  { name: 'update_payload_expected_withdrawals', type: 'new', category: 'withdrawal', desc: 'Caches the computed expected withdrawals into state.payload_expected_withdrawals for later payload-envelope verification and proposer payload building.', calls: [], params: 'state, withdrawals', file: 'beacon-chain.md' },
   { name: 'update_builder_pending_withdrawals', type: 'new', category: 'withdrawal', desc: 'Removes processed builder withdrawals from the pending list.', calls: [], params: 'state, count', file: 'beacon-chain.md' },
   { name: 'update_next_withdrawal_builder_index', type: 'new', category: 'withdrawal', desc: 'Updates the builder sweep index after processing builder sweep withdrawals.', calls: [], params: 'state, count', file: 'beacon-chain.md' },
 
@@ -1543,9 +1550,9 @@ const FUNCTIONS = [
   { name: 'is_attestation_same_slot', type: 'new', category: 'attestation', desc: 'Checks if attestation is for the slot where the block was proposed (not a historical slot).', calls: [], params: 'state, data', file: 'beacon-chain.md' },
 
   // Deposits - MOVED to process_execution_payload
-  { name: 'process_deposit_request', type: 'modified', category: 'deposit', desc: 'Distinguishes builder vs validator deposits. Builder deposits (BUILDER_WITHDRAWAL_PREFIX) applied immediately; validator deposits queued. NOTE: called from process_execution_payload (not process_operations).', calls: ['apply_deposit_for_builder','apply_deposit'], params: 'state, deposit_request', file: 'beacon-chain.md' },
-  { name: 'process_withdrawal_request', type: 'modified', category: 'deposit', desc: 'Processes withdrawal requests from the execution layer. Called from process_execution_payload, not process_operations.', calls: [], params: 'state, withdrawal_request', file: 'beacon-chain.md' },
-  { name: 'process_consolidation_request', type: 'modified', category: 'deposit', desc: 'Processes consolidation requests from the execution layer. Called from process_execution_payload, not process_operations.', calls: [], params: 'state, consolidation_request', file: 'beacon-chain.md' },
+  { name: 'process_deposit_request', type: 'modified', category: 'deposit', desc: 'Distinguishes builder vs validator deposits. In the latest Gloas master it is invoked from apply_parent_execution_payload when the child block extends a full parent, not from process_operations.', calls: ['apply_deposit_for_builder','apply_deposit'], params: 'state, deposit_request', file: 'beacon-chain.md' },
+  { name: 'process_withdrawal_request', type: 'modified', category: 'deposit', desc: 'Processes withdrawal requests from the execution layer. In the latest Gloas master it is invoked from apply_parent_execution_payload, not process_operations.', calls: [], params: 'state, withdrawal_request', file: 'beacon-chain.md' },
+  { name: 'process_consolidation_request', type: 'modified', category: 'deposit', desc: 'Processes consolidation requests from the execution layer. In the latest Gloas master it is invoked from apply_parent_execution_payload, not process_operations.', calls: [], params: 'state, consolidation_request', file: 'beacon-chain.md' },
 
   // MODIFIED - Exits
   { name: 'process_voluntary_exit', type: 'modified', category: 'exit', desc: 'Now handles both builder and validator exits. Builders must have no pending withdrawals before exiting.', calls: ['is_builder_index','initiate_builder_exit'], params: 'state, signed_voluntary_exit', file: 'beacon-chain.md' },
@@ -1568,12 +1575,15 @@ const FUNCTIONS = [
 
   // Fork choice
   { name: 'on_block', type: 'modified', category: 'forkchoice', desc: 'Fork choice on_block handler. Now tracks payload status (PENDING/EMPTY/FULL) per block in the fork choice store.', calls: [], params: 'store, signed_block', file: 'fork-choice.md' },
-  { name: 'on_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Handles execution payload envelope arrival. Triggers process_execution_payload (state transition #2). Updates payload status from PENDING to FULL in fork choice.', calls: ['process_execution_payload'], params: 'store, envelope', file: 'fork-choice.md' },
+  { name: 'verify_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Pure verification helper for a SignedExecutionPayloadEnvelope. Checks signature, bid consistency, execution_requests_root, parent_hash, timestamp, withdrawals, and execution-engine validity.', calls: ['verify_execution_payload_envelope_signature'], params: 'state, signed_envelope, execution_engine', file: 'fork-choice.md' },
+  { name: 'on_execution_payload_envelope', type: 'new', category: 'forkchoice', desc: 'Handles execution payload envelope arrival. Verifies the envelope and stores it in store.payloads for later use by should_extend_payload and process_parent_execution_payload. It does not apply beacon-state changes directly.', calls: ['verify_execution_payload_envelope'], params: 'store, envelope', file: 'fork-choice.md' },
   { name: 'on_payload_attestation_message', type: 'new', category: 'forkchoice', desc: 'Processes PTC attestation messages in fork choice. Updates two vote arrays per block: payload_timeliness_vote (from payload_present) and payload_data_availability_vote (from blob_data_available). Does NOT affect beacon state directly.', calls: [], params: 'store, ptc_message, is_from_block', file: 'fork-choice.md' },
   { name: 'notify_ptc_messages', type: 'new', category: 'forkchoice', desc: 'Extracts per-validator PTC messages from aggregated payload_attestations included in a beacon block and feeds them into fork choice.', calls: ['get_indexed_payload_attestation','on_payload_attestation_message'], params: 'store, state, payload_attestations', file: 'fork-choice.md' },
-  { name: 'is_payload_timely', type: 'new', category: 'forkchoice', desc: 'Returns whether a block has timely payload votes above threshold and the payload is locally available in store.payload_states.', calls: [], params: 'store, root', file: 'fork-choice.md' },
-  { name: 'is_payload_data_available', type: 'new', category: 'forkchoice', desc: 'Returns whether blob data votes are above threshold and the payload is locally available in store.payload_states.', calls: [], params: 'store, root', file: 'fork-choice.md' },
+  { name: 'is_payload_verified', type: 'new', category: 'forkchoice', desc: 'Returns whether the payload envelope for a beacon block root has been locally delivered and verified. Backed by store.payloads.', calls: [], params: 'store, root', file: 'fork-choice.md' },
+  { name: 'is_payload_timely', type: 'new', category: 'forkchoice', desc: 'Returns whether a block has timely payload votes above threshold and the payload envelope is locally verified in store.payloads.', calls: [], params: 'store, root', file: 'fork-choice.md' },
+  { name: 'is_payload_data_available', type: 'new', category: 'forkchoice', desc: 'Returns whether blob data votes are above threshold and the payload envelope is locally verified in store.payloads.', calls: [], params: 'store, root', file: 'fork-choice.md' },
   { name: 'get_parent_payload_status', type: 'new', category: 'forkchoice', desc: 'Determines whether a child block sees its parent as FULL or EMPTY by comparing the child bid parent_block_hash with the parent bid block_hash.', calls: [], params: 'store, block', file: 'fork-choice.md' },
+  { name: 'should_extend_payload', type: 'new', category: 'forkchoice', desc: 'Decides whether a proposer should extend the verified payload of the previous slot. Requires a verified payload and either timely/data-available PTC support or proposer-boost-based fallback conditions.', calls: ['is_payload_verified','is_payload_timely','is_payload_data_available'], params: 'store, root', file: 'fork-choice.md' },
   { name: 'get_node_children', type: 'new', category: 'forkchoice', desc: 'Expands a PENDING fork-choice node into EMPTY/FULL variants or finds descendant PENDING nodes compatible with the parent payload status.', calls: ['get_parent_payload_status'], params: 'store, blocks, node', file: 'fork-choice.md' },
   { name: 'get_head', type: 'modified', category: 'forkchoice', desc: 'LMD-GHOST with payload awareness. Sorts children by (weight, root, payload_status_tiebreaker). PENDING nodes get attestation-based weight; FULL nodes in current slot get weight 0 (already canonical). Tie-breaker favors FULL > PENDING > EMPTY.', calls: ['get_weight','get_payload_status_tiebreaker'], params: 'store', file: 'fork-choice.md' },
   { name: 'get_weight', type: 'modified', category: 'forkchoice', desc: 'Calculates fork-choice weight for a node. PENDING nodes or non-current-slot nodes get attestation_score + proposer_boost. Current-slot FULL nodes return 0.', calls: [], params: 'store, node', file: 'fork-choice.md' },
@@ -2327,6 +2337,485 @@ Object.assign(WORKED_EXAMPLE.modes.empty.steps[2], {
     ['get_parent_payload_status(childOfC)', 'EMPTY'],
   ],
 });
+
+// Rebased worked example for the latest Gloas master after deferred parent-payload processing.
+WORKED_EXAMPLE.strip = [
+  { title: 'User txs + requests', desc: 'Users create transactions; builders also derive execution_requests for the future payload.' },
+  { title: 'Builder bid', desc: 'The bid now commits execution_requests_root in addition to block hash, value, and blob commitments.' },
+  { title: 'Beacon block', desc: 'The proposer includes signed_execution_payload_bid plus parent_execution_requests for the previous slot.' },
+  { title: 'Envelope verified', desc: 'on_execution_payload_envelope verifies the envelope and stores it in store.payloads.' },
+  { title: 'Next block applies parent', desc: 'process_parent_execution_payload applies the parent payload only when the child block is processed.' },
+  { title: 'Regular attestations', desc: 'Same-slot attestations still add effective_balance to payment.weight.' },
+  { title: 'PTC + fork choice', desc: 'PTC votes plus should_extend_payload determine whether the full or empty parent variant is extended.' },
+  { title: 'Epoch boundary', desc: 'process_builder_pending_payments still handles older previous-epoch pending entries.' },
+];
+
+WORKED_EXAMPLE.truths = [
+  'The beacon block contains a signed bid, not the full payload.',
+  'The payload envelope is verified on arrival, but its execution requests are applied only when the next block processes the parent payload.',
+  'The bid commits execution_requests_root, and the child block carries parent_execution_requests.',
+  'process_parent_execution_payload runs before process_block_header and process_withdrawals.',
+  'Regular same-slot attestations add effective_balance to payment.weight.',
+  'PTC votes do not change payment.weight; they update fork-choice votes and influence should_extend_payload.',
+  'store.payloads records locally verified payload envelopes.',
+  'PENDING means the block exists but its payload envelope is not yet locally verified.',
+  'EMPTY means a child block chose the parent\'s empty variant, so parent_execution_requests must be empty.',
+  'process_builder_pending_payments scans older previous-epoch pending entries, while settle_builder_payment handles the parent slot during child processing.',
+];
+
+WORKED_EXAMPLE.comparison = [
+  {
+    title: 'PENDING',
+    status: 'pending',
+    desc: 'The block root and bid are known, but the local node has not verified and stored a matching payload envelope in store.payloads.',
+    points: [
+      'Known: beacon block, bid, parent hash choice, pending payment entry',
+      'Missing: store.payloads[root]',
+      'Regular same-slot attestations can still increase payment.weight',
+      'Next resolving step: on_execution_payload_envelope → verify_execution_payload_envelope → store.payloads[root]',
+    ],
+    functions: ['process_block','process_execution_payload_bid','process_attestation','on_execution_payload_envelope','is_payload_verified'],
+  },
+  {
+    title: 'FULL',
+    status: 'full',
+    desc: 'The payload envelope has been locally verified and stored. A child proposer can extend the full parent via should_extend_payload and process_parent_execution_payload.',
+    points: [
+      'store.payloads[root] exists',
+      'execution_requests_root in the bid matches the envelope\'s execution_requests',
+      'child block copies parent_execution_requests from store.payloads[parent_root]',
+      'apply_parent_execution_payload settles the parent payment and updates latest_block_hash / execution_payload_availability for the parent slot',
+    ],
+    functions: ['on_execution_payload_envelope','verify_execution_payload_envelope','should_extend_payload','process_parent_execution_payload','apply_parent_execution_payload'],
+  },
+  {
+    title: 'EMPTY',
+    status: 'empty',
+    desc: 'A child block can choose the parent\'s empty variant by referencing the parent bid\'s parent_block_hash instead of the parent bid\'s block_hash.',
+    points: [
+      'child bid.parent_block_hash == parent bid.parent_block_hash',
+      'child parent_execution_requests must be ExecutionRequests()',
+      'process_parent_execution_payload returns early',
+      'process_withdrawals then returns early because latest_block_hash != latest_execution_payload_bid.block_hash',
+    ],
+    functions: ['get_parent_payload_status','should_extend_payload','process_parent_execution_payload','process_withdrawals'],
+  },
+];
+
+WORKED_EXAMPLE.modes.story.title = 'Mini-epoch Story Mode';
+WORKED_EXAMPLE.modes.story.subtitle = 'Slot A gets a verified payload and is extended as FULL by Slot B. Slot B itself remains PENDING locally, and Slot C chooses B\'s EMPTY parent variant.';
+WORKED_EXAMPLE.modes.story.slotMeta = 'Epoch 12345 · Slot A 395040 · Slot B 395041 · Slot C 395042';
+
+WORKED_EXAMPLE.modes.story.steps = [
+  {
+    kicker: 'Slot A · 395040',
+    title: 'Atlas builds a bid that commits execution_requests_root',
+    status: 'mixed',
+    summary: 'Builder B7 / Atlas assembles a payload with four transaction types plus three execution requests. The bid commits the payload block_hash, blob commitments, and execution_requests_root for later parent processing.',
+    lanes: {
+      users: 'ETH transfer Alice → Bob, ERC-20 transfer Alice → Carol (USDC), swap call Dave → Uniswap router, and one blob tx posting an L2 batch.',
+      builder: 'Atlas builds payload 0xb771…9ad0, computes execution_requests_root from DepositRequest + WithdrawalRequest + ConsolidationRequest, and signs the bid for slot 395040.',
+      proposer: 'V1182 listens to execution_payload_bid gossip and prepares to pick a bid.',
+      beacon: 'No new state transition yet; this is off-chain payload and bid construction.',
+      fork: 'No fork-choice update yet; the payload envelope has not been seen.',
+      attesters: 'Committees and PTC assignments for the slot are already known.',
+      ptc: 'PTC members only matter once the block and/or envelope are visible.',
+      execution: 'The engine produced both an execution payload and execution requests for the builder.',
+    },
+    artifacts: [
+      { title: 'Mempool Transactions', items: [
+        '0xa11c…01 — ETH transfer: Alice → Bob (1.25 ETH)',
+        '0xa11c…02 — ERC-20 transfer: Alice → Carol (4,000 USDC)',
+        '0xdave…03 — Contract call: Dave → Uniswap router',
+        '0xroll…04 — Blob tx: rollup batch post',
+      ]},
+      { title: 'ExecutionRequests inside the future envelope', items: [
+        'DepositRequest(pubkey=0x9ab… amount=32 ETH)',
+        'WithdrawalRequest(validator=1024 amount=2 ETH)',
+        'ConsolidationRequest(source=0x55… target=0x77…)',
+      ]},
+      { title: 'SignedExecutionPayloadBid', keyvals: [
+        ['slot', '395040'],
+        ['builder_index', 'B7 / Atlas'],
+        ['parent_block_hash', '0x8f3a…12c4'],
+        ['block_hash', '0xb771…9ad0'],
+        ['value', '1.84 ETH'],
+        ['execution_requests_root', '0xreqa…4017'],
+      ]},
+    ],
+    functions: ['process_execution_payload_bid'],
+    beaconWrites: [],
+    storeWrites: [],
+    metrics: [
+      ['Featured slot', '395040'],
+      ['Bid value', '1.84 ETH'],
+      ['Blob commitments', '2'],
+      ['Execution requests', '3'],
+    ],
+    stateSnapshot: [
+      ['state.latest_execution_payload_bid.block_hash', '0x8f3a…12c4 (previous committed head)'],
+      ['state.latest_block_hash', '0x8f3a…12c4'],
+      ['state.ptc_window[16]', 'sample members [11, 44, 91, 118, …]'],
+    ],
+    storeSnapshot: [
+      ['store.blocks[rootA]', 'absent'],
+      ['store.payloads[rootA]', 'absent'],
+    ],
+    why: 'Nothing is PENDING/FULL/EMPTY yet because no new block root exists on-chain.',
+    notes: [
+      'The bid now commits execution_requests_root.',
+      'User transactions are separate from execution requests.',
+    ],
+  },
+  {
+    kicker: 'Slot A · 395040',
+    title: 'Slot A block imports as PENDING with a committed bid',
+    status: 'pending',
+    summary: 'V1182 publishes the Slot A beacon block. process_block records Atlas\'s bid and a pending payment. The block root is known, but its payload envelope is still not verified locally, so the branch is PENDING.',
+    lanes: {
+      users: 'Only the consensus block is visible; the transaction list is still off-chain for the local node.',
+      builder: 'Atlas\'s bid is now on-chain, but the envelope is still separate.',
+      proposer: 'V1182 includes signed_execution_payload_bid and the parent slot\'s parent_execution_requests field in BeaconBlockBody.',
+      beacon: 'process_block starts with process_parent_execution_payload for slot 395039, then process_block_header, process_withdrawals, process_execution_payload_bid, and the rest.',
+      fork: 'on_block stores rootA in blocks[] and block_states[]. payloads[rootA] is still missing.',
+      attesters: 'Same-slot regular attestations can begin later in the slot.',
+      ptc: 'PTC votes can only become meaningful after block visibility and then envelope visibility.',
+      execution: 'No local payload-envelope verification has happened yet.',
+    },
+    artifacts: [
+      { title: 'BeaconBlockBody (Slot A)', items: [
+        'signed_execution_payload_bid = Atlas bid',
+        'payload_attestations = [] for current slot',
+        'parent_execution_requests = requests from slot 395039 parent path',
+      ]},
+      { title: 'Committed Pending Payment', keyvals: [
+        ['payment index', '48 = 32 + (395040 % 32)'],
+        ['amount', '1.84 ETH'],
+        ['fee_recipient', '0xf33d…b007'],
+      ]},
+    ],
+    functions: ['process_block','process_parent_execution_payload','process_block_header','process_withdrawals','process_execution_payload_bid','verify_execution_payload_bid_signature','on_block'],
+    beaconWrites: [
+      'builder_pending_payments[48] ← BuilderPendingPayment(weight=0, amount=1.84 ETH)',
+      'latest_execution_payload_bid ← Atlas bid',
+      'payload_expected_withdrawals refreshed by process_withdrawals',
+    ],
+    storeWrites: [
+      'blocks[rootA] ← Slot A block',
+      'block_states[rootA] ← post-block state',
+      'payload_timeliness_vote[rootA] and payload_data_availability_vote[rootA] initialized',
+    ],
+    metrics: [
+      ['Branch status', 'PENDING'],
+      ['Block root', '0xaa51…fe42'],
+      ['Pending payment index', '48'],
+      ['Envelope verified?', 'No'],
+    ],
+    stateSnapshot: [
+      ['latest_execution_payload_bid.block_hash', '0xb771…9ad0'],
+      ['builder_pending_payments[48].withdrawal.amount', '1.84 ETH'],
+      ['builder_pending_payments[48].weight', '0'],
+      ['payload_expected_withdrawals', 'cached for slot 395040 payload verification'],
+    ],
+    storeSnapshot: [
+      ['blocks[rootA]', 'present'],
+      ['block_states[rootA]', 'present'],
+      ['payloads[rootA]', 'absent'],
+      ['is_payload_verified(rootA)', 'false'],
+    ],
+    why: 'The block exists, but the local node still has no verified envelope for rootA.',
+    notes: [
+      'PENDING is about missing local payload verification, not missing block import.',
+    ],
+  },
+  {
+    kicker: 'Slot A · 395040',
+    title: 'Atlas envelope is verified and stored, but not yet applied to beacon state',
+    status: 'full',
+    summary: 'on_execution_payload_envelope verifies the SignedExecutionPayloadEnvelope against the current state and bid, then stores it in store.payloads[rootA]. The parent payload becomes locally verified and eligible for full-path extension.',
+    lanes: {
+      users: 'The local node can now inspect the actual execution payload and its transactions.',
+      builder: 'Atlas broadcasts SignedExecutionPayloadEnvelope matching block root 0xaa51…fe42 and execution_requests_root 0xreqa…4017.',
+      proposer: 'No new block is required for verification; this is a fork-choice/store event.',
+      beacon: 'Beacon state is not mutated here. The parent payload effects are deferred to the next block via process_parent_execution_payload.',
+      fork: 'verify_execution_payload_envelope succeeds and store.payloads[rootA] is written.',
+      attesters: 'Future non-same-slot votes can legitimately set payload_present=1 for rootA once validated.',
+      ptc: 'PTC votes can now combine local verification with threshold voting for timely/data-available status.',
+      execution: 'verify_execution_payload_envelope checks signature, parent_hash, withdrawals, execution_requests_root, and execution-engine validity.',
+    },
+    artifacts: [
+      { title: 'SignedExecutionPayloadEnvelope', keyvals: [
+        ['beacon_block_root', '0xaa51…fe42'],
+        ['slot', '395040'],
+        ['builder_index', 'B7 / Atlas'],
+        ['payload.block_hash', '0xb771…9ad0'],
+        ['hash_tree_root(execution_requests)', '0xreqa…4017'],
+      ]},
+    ],
+    functions: ['on_execution_payload_envelope','verify_execution_payload_envelope','verify_execution_payload_envelope_signature','is_payload_verified'],
+    beaconWrites: [
+      'No direct beacon-state writes yet',
+    ],
+    storeWrites: [
+      'payloads[rootA] ← verified ExecutionPayloadEnvelope',
+      'is_payload_verified(rootA) = true',
+    ],
+    metrics: [
+      ['Verified envelope', 'Yes'],
+      ['Root', '0xaa51…fe42'],
+      ['Local payload cache', 'store.payloads[rootA]'],
+      ['State applied yet?', 'No'],
+    ],
+    stateSnapshot: [
+      ['latest_execution_payload_bid.block_hash', '0xb771…9ad0'],
+      ['latest_block_hash', 'still 0x8f3a…12c4 until the child block applies A'],
+      ['execution_payload_availability[16]', '0'],
+    ],
+    storeSnapshot: [
+      ['payloads[rootA]', 'present'],
+      ['is_payload_verified(rootA)', 'true'],
+      ['should_extend_payload(rootA)', 'can now evaluate based on votes + proposer boost'],
+    ],
+    why: 'In the current spec, verification on arrival is separate from applying parent payload effects.',
+    notes: [
+      'There is no independent process_execution_payload state transition anymore.',
+    ],
+  },
+  {
+    kicker: 'Slot B · 395041',
+    title: 'Slot B extends Slot A FULL and applies A via process_parent_execution_payload',
+    status: 'full',
+    summary: 'Because rootA has a verified envelope and should_extend_payload(rootA) is true in this example, Slot B copies parent_execution_requests from store.payloads[rootA]. During process_block on Slot B, process_parent_execution_payload applies A\'s execution requests, settles A\'s payment, marks A\'s payload available in beacon state, and only then processes B\'s new bid.',
+    lanes: {
+      users: 'The chain now truly extends Slot A\'s full payload path.',
+      builder: 'Boreal (B12) submits a new bid for Slot B with parent_block_hash = 0xb771…9ad0, i.e. A\'s full payload hash.',
+      proposer: 'V204 builds Slot B with parent_execution_requests = store.payloads[rootA].execution_requests.',
+      beacon: 'process_parent_execution_payload verifies parent_execution_requests against A.execution_requests_root, apply_parent_execution_payload runs A requests at slot 395041, settle_builder_payment clears A pending payment, then process_withdrawals and process_execution_payload_bid(B) run.',
+      fork: 'Fork choice now has an actual child block that chose A\'s FULL parent variant.',
+      attesters: 'Regular same-slot attestations for Slot B can now start accumulating weight for B\'s pending payment entry.',
+      ptc: 'PTC messages for Slot A can now support should_extend_payload(rootA), while Slot B is still awaiting its own envelope.',
+      execution: 'No Slot B envelope has been imported yet; only parent A was applied through the child block.',
+    },
+    artifacts: [
+      { title: 'Slot B child-body fields', keyvals: [
+        ['signed_execution_payload_bid.message.parent_block_hash', '0xb771…9ad0'],
+        ['parent_execution_requests', 'copied from store.payloads[rootA]'],
+        ['new bid.block_hash', '0xc882…20aa'],
+        ['new bid.execution_requests_root', '0xreqb…9920'],
+      ]},
+    ],
+    functions: ['should_extend_payload','process_block','process_parent_execution_payload','apply_parent_execution_payload','settle_builder_payment','process_withdrawals','process_execution_payload_bid'],
+    beaconWrites: [
+      'process_deposit_request / process_withdrawal_request / process_consolidation_request applied for parent A at slot 395041',
+      'builder_pending_withdrawals.append(A payment) and builder_pending_payments[48] cleared via settle_builder_payment',
+      'execution_payload_availability[395040 % HIST] = 1',
+      'latest_block_hash = A.bid.block_hash = 0xb771…9ad0',
+      'latest_execution_payload_bid = B bid after process_execution_payload_bid(B)',
+    ],
+    storeWrites: [
+      'blocks[rootB] and block_states[rootB] written',
+      'B chooses A FULL because B.parent_block_hash == A.block_hash',
+    ],
+    metrics: [
+      ['A parent variant', 'FULL'],
+      ['A payment settled', 'Yes'],
+      ['B bid value', '1.12 ETH'],
+      ['B status after block import', 'PENDING'],
+    ],
+    stateSnapshot: [
+      ['execution_payload_availability[16]', '1 (A payload applied by child block)'],
+      ['latest_block_hash', '0xb771…9ad0'],
+      ['builder_pending_payments[48]', 'cleared'],
+      ['builder_pending_withdrawals[last]', 'A payment → 0xf33d…b007'],
+      ['latest_execution_payload_bid.block_hash', '0xc882…20aa (B bid now committed)'],
+    ],
+    storeSnapshot: [
+      ['payloads[rootA]', 'present'],
+      ['blocks[rootB]', 'present'],
+      ['payloads[rootB]', 'absent'],
+      ['get_parent_payload_status(store, blockB)', 'FULL'],
+    ],
+    why: 'This is the moment A becomes concretely extended as FULL in chain processing.',
+    notes: [
+      'Parent execution requests are processed at the child slot, not the parent slot.',
+    ],
+  },
+  {
+    kicker: 'Slot B · 395041',
+    title: 'Slot B remains PENDING locally while attestations and PTC votes arrive',
+    status: 'pending',
+    summary: 'The Slot B block exists and regular same-slot attestations can add weight to B\'s pending payment, but rootB still has no verified payload envelope in store.payloads. PTC votes alone cannot make it verified.',
+    lanes: {
+      users: 'From this node\'s perspective, Slot B transactions are still unavailable because the B envelope has not been verified locally.',
+      builder: 'Boreal has not yet delivered a verified envelope for rootB to this node.',
+      proposer: 'The next proposer will decide whether to extend B\'s full or empty parent variant depending should_extend_payload(rootB).',
+      beacon: 'process_attestation can increase builder_pending_payments[49].weight using regular same-slot attestations.',
+      fork: 'payloads[rootB] is absent, so is_payload_verified(rootB) = false and should_extend_payload(rootB) = false.',
+      attesters: 'Same-slot votes still use data.index = 0 and can add weight exactly once per validator when new flags are set.',
+      ptc: 'PTC members may vote payload_present=false or may simply not have a verified payload locally; either way rootB is not locally verified here.',
+      execution: 'No payload-envelope verification has run for B.',
+    },
+    artifacts: [
+      { title: 'B pending-payment snapshot', keyvals: [
+        ['payment index', '49'],
+        ['amount', '1.12 ETH'],
+        ['weight', '8,192 ETH-eq'],
+        ['envelope', 'not verified locally'],
+      ]},
+    ],
+    functions: ['process_attestation','is_attestation_same_slot','on_payload_attestation_message','is_payload_verified','is_payload_timely','should_extend_payload'],
+    beaconWrites: [
+      'builder_pending_payments[49].weight increases from regular same-slot attestations',
+    ],
+    storeWrites: [
+      'payload_timeliness_vote[rootB][ptc_index] may update',
+      'payload_data_availability_vote[rootB][ptc_index] may update',
+      'payloads[rootB] remains absent',
+    ],
+    metrics: [
+      ['Branch status', 'PENDING'],
+      ['payment.weight', '8,192 ETH-eq'],
+      ['Envelope verified', 'No'],
+      ['should_extend_payload(rootB)', 'false'],
+    ],
+    stateSnapshot: [
+      ['builder_pending_payments[49].weight', '8,192 ETH-eq'],
+      ['builder_pending_payments[49].withdrawal.amount', '1.12 ETH'],
+      ['latest_execution_payload_bid.block_hash', '0xc882…20aa'],
+    ],
+    storeSnapshot: [
+      ['blocks[rootB]', 'present'],
+      ['payloads[rootB]', 'absent'],
+      ['is_payload_verified(rootB)', 'false'],
+      ['is_payload_timely(rootB)', 'false regardless of vote counts while unverified'],
+    ],
+    why: 'PENDING means the block exists but the local node still lacks a verified payload envelope for that root.',
+    notes: [
+      'PTC votes do not replace local verification.',
+    ],
+  },
+  {
+    kicker: 'Slot C · 395042',
+    title: 'Slot C chooses B\'s EMPTY parent variant',
+    status: 'empty',
+    summary: 'Because rootB is not locally verified and should_extend_payload(rootB) is false, Slot C uses B.parent_block_hash rather than B.block_hash. parent_execution_requests must be empty, process_parent_execution_payload returns early, and process_withdrawals also returns early. This makes B\'s EMPTY parent branch explicit.',
+    lanes: {
+      users: 'Slot C exists on the consensus chain, but it is deliberately built on the empty variant of B\'s parent payload choice.',
+      builder: 'Cinder (B19) bids for Slot C with parent_block_hash = B.parent_block_hash, not B.block_hash.',
+      proposer: 'V877 sets parent_execution_requests = ExecutionRequests() because it is building on B\'s EMPTY variant.',
+      beacon: 'process_parent_execution_payload checks the new bid against B. Since C.parent_block_hash != B.block_hash, parent is EMPTY and the function returns. process_withdrawals then returns early because latest_block_hash != latest_execution_payload_bid.block_hash.',
+      fork: 'get_parent_payload_status(store, blockC) = EMPTY, making the empty-parent branch visible in fork choice.',
+      attesters: 'Attesters can now vote consistently on the branch that extended the empty variant.',
+      ptc: 'PTC still only updates votes; it does not turn the EMPTY choice into a FULL one retroactively.',
+      execution: 'No B payload was applied because no verified B envelope existed.',
+    },
+    artifacts: [
+      { title: 'Slot C child-body fields', keyvals: [
+        ['signed_execution_payload_bid.message.parent_block_hash', '0xb771…9ad0 (B.parent_block_hash)'],
+        ['B bid.block_hash', '0xc882…20aa'],
+        ['parent_execution_requests', 'ExecutionRequests()'],
+        ['new bid.block_hash', '0xcc10…77ef'],
+      ]},
+    ],
+    functions: ['get_parent_payload_status','should_extend_payload','process_parent_execution_payload','process_withdrawals','get_node_children','get_head'],
+    beaconWrites: [
+      'No parent execution requests applied for B',
+      'No settlement of B pending payment via child processing',
+      'process_withdrawals returns early on the EMPTY-parent branch',
+    ],
+    storeWrites: [
+      'get_parent_payload_status(blockC) = EMPTY',
+      'fork choice now has an explicit child extending B\'s empty variant',
+    ],
+    metrics: [
+      ['Parent variant chosen', 'EMPTY'],
+      ['parent_execution_requests', 'ExecutionRequests()'],
+      ['C bid.block_hash', '0xcc10…77ef'],
+      ['B payload verified?', 'No'],
+    ],
+    stateSnapshot: [
+      ['latest_execution_payload_bid.block_hash', '0xc882…20aa (B bid from parent state)'],
+      ['latest_block_hash', '0xb771…9ad0'],
+      ['process_parent_execution_payload', 'returned early'],
+      ['process_withdrawals', 'returned early'],
+    ],
+    storeSnapshot: [
+      ['payloads[rootB]', 'absent'],
+      ['get_parent_payload_status(store, blockC)', 'EMPTY'],
+      ['should_extend_payload(rootB)', 'false'],
+    ],
+    why: 'EMPTY is now explicit because a child block chose the parent\'s empty variant.',
+    notes: [
+      'This is more precise than calling a missing payload immediately EMPTY.',
+    ],
+  },
+  {
+    kicker: 'Epoch boundary',
+    title: 'Epoch processing still handles older pending entries',
+    status: 'mixed',
+    summary: 'By the epoch boundary, A was already settled at Slot B child processing. process_builder_pending_payments still scans the previous-epoch half of the pending-payment ring buffer, while process_ptc_window refreshes future committee assignments.',
+    lanes: {
+      users: 'The chain moves into the next epoch with no extra user-visible payload message.',
+      builder: 'Current-slot parent settlements happened during child processing; old pending entries are handled here if still present.',
+      proposer: 'No special proposer action beyond normal epoch transition.',
+      beacon: 'process_builder_pending_payments rotates the previous-epoch half and process_ptc_window computes new lookahead committees.',
+      fork: 'Future should_extend_payload decisions will use the refreshed ptc_window and current store votes.',
+      attesters: 'New epoch committees and deadlines take over.',
+      ptc: 'PTC window shifts and new per-slot committees are cached.',
+      execution: 'No direct engine call at epoch transition.',
+    },
+    artifacts: [
+      { title: 'Epoch summary', items: [
+        'Slot A parent path was FULL and applied in Slot B',
+        'Slot B remained PENDING locally for envelope verification',
+        'Slot C extended B\'s EMPTY parent variant',
+      ]},
+    ],
+    functions: ['process_epoch','process_builder_pending_payments','get_builder_payment_quorum_threshold','process_ptc_window','compute_ptc'],
+    beaconWrites: [
+      'builder_pending_payments previous-epoch half rotated forward',
+      'ptc_window shifted by one epoch',
+    ],
+    storeWrites: [
+      'No direct store mutation in consensus epoch processing, but later fork-choice lookups use the refreshed committee assignments',
+    ],
+    metrics: [
+      ['A settled in child block?', 'Yes'],
+      ['Older pending scan', 'Yes'],
+      ['ptc_window shift', '1 epoch'],
+      ['Current worked-example focus', 'cleanup + rollover'],
+    ],
+    stateSnapshot: [
+      ['builder_pending_withdrawals', 'contains A settlement and any older successful entries'],
+      ['builder_pending_payments[:32]', 'processed / rotated'],
+      ['ptc_window', 'shifted forward by one epoch'],
+    ],
+    storeSnapshot: [
+      ['payloads[rootA]', 'still present if retained locally'],
+      ['payloads[rootB]', 'still absent in this story'],
+    ],
+    why: 'Epoch processing still matters, but it no longer replaces the parent-payload settlement that now happens in child block processing.',
+    notes: [
+      'settle_builder_payment handles the parent slot during child processing.',
+      'process_builder_pending_payments is for older previous-epoch pending entries.',
+    ],
+  },
+];
+
+WORKED_EXAMPLE.modes.full.title = 'Slot A — FULL Parent Path';
+WORKED_EXAMPLE.modes.full.subtitle = 'Atlas gets a verified envelope, and Slot B extends that FULL parent path by applying A through process_parent_execution_payload.';
+WORKED_EXAMPLE.modes.full.slotMeta = 'Slot A 395040 · proposer V1182 · builder B7 Atlas · child Slot B 395041';
+WORKED_EXAMPLE.modes.full.steps = WORKED_EXAMPLE.modes.story.steps.slice(0, 4);
+
+WORKED_EXAMPLE.modes.pending.title = 'Slot B — PENDING';
+WORKED_EXAMPLE.modes.pending.subtitle = 'Boreal\'s bid is committed, but the local node never verifies and stores a matching payload envelope for rootB.';
+WORKED_EXAMPLE.modes.pending.slotMeta = 'Slot B 395041 · proposer V204 · builder B12 Boreal';
+WORKED_EXAMPLE.modes.pending.steps = [WORKED_EXAMPLE.modes.story.steps[4]];
+
+WORKED_EXAMPLE.modes.empty.title = 'Slot C — EMPTY Parent Branch';
+WORKED_EXAMPLE.modes.empty.subtitle = 'Slot C explicitly chooses B\'s EMPTY parent variant by using B.parent_block_hash and empty parent_execution_requests.';
+WORKED_EXAMPLE.modes.empty.slotMeta = 'Slot C 395042 · proposer V877 · builder B19 Cinder';
+WORKED_EXAMPLE.modes.empty.steps = [WORKED_EXAMPLE.modes.story.steps[5]];
 
 let workedMode = 'story';
 let workedStepIndex = 0;
@@ -3315,7 +3804,70 @@ const VW_SCENARIOS = {
   },
 };
 
-let vwSlot = 'a';
+// Build the full story: Slot A → transition → Slot B → transition → Slot C → epoch boundary
+VW_SCENARIOS['full-story'] = {
+  title: 'Full Mini-Epoch',
+  status: 'mixed',
+  steps: [
+    // Slot A
+    ...VW_SCENARIOS.a.steps.map(s => ({...s, slotLabel: 'Slot A (395040)'})),
+    // Slot transition A → B
+    { label: 'SLOT TRANSITION: 395040 → 395041', from: 'nodes', to: 'nodes', type: 'consensus',
+      msg: 'process_slot runs: cache state root, cache block root, reset execution_payload_availability for next slot',
+      slotLabel: 'Transition A→B', isTransition: true,
+      bs: ['state_roots[slot % 8192] = hash_tree_root(state)', 'block_roots[slot % 8192] = hash_tree_root(latest_block_header)', 'execution_payload_availability[next_slot % 8192] = 0', 'state.slot += 1'],
+      fc: [],
+      detail: 'process_slot runs at every slot boundary. It caches the current state root and block root into their respective ring buffers, then resets execution_payload_availability for the upcoming slot to 0 (no payload yet). The slot counter increments.',
+      fns: ['process_slot'],
+      checks: ['Runs once per slot before any block processing', 'Resets payload availability for the new slot'],
+      artifacts: [{t:'State updates', items:['state_roots[395040 % 8192] = hash(state)','block_roots[395040 % 8192] = hash(latest_block_header)','execution_payload_availability[395041 % 8192] = 0','state.slot = 395041']}] },
+    // Slot B
+    ...VW_SCENARIOS.b.steps.map(s => ({...s, slotLabel: 'Slot B (395041)'})),
+    // Slot transition B → C
+    { label: 'SLOT TRANSITION: 395041 → 395042', from: 'nodes', to: 'nodes', type: 'consensus',
+      msg: 'process_slot: cache roots, reset availability. Slot B payload never arrived — is_parent_block_full will be false for Slot C.',
+      slotLabel: 'Transition B→C', isTransition: true,
+      bs: ['state_roots[395041 % 8192] cached', 'block_roots[395041 % 8192] cached', 'execution_payload_availability[395042 % 8192] = 0', 'state.slot = 395042'],
+      fc: [],
+      detail: 'process_slot runs again. Since Slot B\'s envelope never arrived, latest_block_hash was NOT updated in Slot B. This means for Slot C, is_parent_block_full(state) will return false because latest_execution_payload_bid.block_hash (0xc882…) ≠ latest_block_hash (still 0xb771… from Slot A).',
+      fns: ['process_slot'],
+      checks: ['latest_block_hash still points to Slot A payload (0xb771…)', 'Slot C will see is_parent_block_full = false'],
+      artifacts: [{t:'Key consequence', items:['latest_block_hash = 0xb771… (from Slot A, not B)','latest_execution_payload_bid.block_hash = 0xc882… (Slot B bid)','These don\'t match → !is_parent_block_full','process_withdrawals will return early in Slot C']}] },
+    // Slot C
+    ...VW_SCENARIOS.c.steps.map(s => ({...s, slotLabel: 'Slot C (395042)'})),
+    // Epoch boundary (assuming slot 395042 is last slot of epoch, i.e. slot % 32 == 31)
+    { label: 'EPOCH BOUNDARY: Epoch 12345 → 12346', from: 'nodes', to: 'nodes', type: 'consensus',
+      msg: 'process_epoch runs: justification, rewards, registry, slashings, builder payments, PTC window shift',
+      slotLabel: 'Epoch Boundary', isTransition: true,
+      bs: [
+        'process_builder_pending_payments scans previous-epoch pending entries',
+        'Slot A payment: weight 18,432 ETH vs quorum threshold → if met, confirmed to builder_pending_withdrawals',
+        'Slot B payment: weight accumulated but envelope never arrived → payment entry from process_execution_payload never queued',
+        'Slot C payment: amount=0, nothing to process',
+        'ptc_window shifted: old epoch dropped, new lookahead epoch computed via compute_ptc',
+        'Justification and finalization updated',
+        'Rewards and penalties distributed',
+        'Builder registry updates processed',
+      ],
+      fc: [],
+      detail: 'process_epoch runs at the epoch boundary. The critical Gloas additions: (1) process_builder_pending_payments scans the previous-epoch half of builder_pending_payments — for each slot where weight ≥ get_builder_payment_quorum_threshold, the payment is confirmed to builder_pending_withdrawals. (2) process_ptc_window shifts the PTC assignment cache forward by one epoch and computes new PTC assignments for the lookahead epoch. All standard epoch processing (justification, rewards, registry, slashings, balance updates) also runs.',
+      fns: ['process_epoch','process_justification_and_finalization','process_rewards_and_penalties','process_registry_updates','process_slashings','process_effective_balance_updates','process_builder_pending_payments','get_builder_payment_quorum_threshold','process_ptc_window','compute_ptc','compute_balance_weighted_selection'],
+      checks: [
+        'process_builder_pending_payments: weight >= (total_active_balance / 32) * threshold for each slot',
+        'Slot A: 18,432 ETH weight likely meets quorum → Atlas gets paid',
+        'Slot B: payment stayed in pending_payments (envelope path never ran) → handled by this scan',
+        'Slot C: amount=0, skipped',
+        'PTC window: new epoch\'s PTC computed from updated randao_mixes',
+      ],
+      artifacts: [
+        {t:'Slot A payment resolution', items:['weight: 18,432 ETH','Current-slot payment already queued by process_execution_payload','Previous-epoch entry (if any) checked here']},
+        {t:'Slot B payment resolution', items:['weight: accumulated from attestations','Envelope never arrived → process_execution_payload never ran','process_builder_pending_payments checks: if weight ≥ threshold → queue to builder_pending_withdrawals','If weight < threshold → payment forfeited']},
+        {t:'PTC window shift', items:['ptc_window[old_epoch] dropped','ptc_window[new_lookahead] = compute_ptc for each slot','Uses updated randao_mixes from the completed epoch']},
+      ] },
+  ]
+};
+
+let vwSlot = 'full-story';
 let vwStepIdx = 0;
 let vwPlayInterval = null;
 
@@ -3336,20 +3888,36 @@ function renderVwScene() {
 
   // Build message rows
   let html = '';
+  let lastSlotLabel = '';
   scenario.steps.forEach((step, i) => {
-    const fromX = getVwActorX(step.from);
-    const toX = getVwActorX(step.to);
-    const minX = Math.min(fromX, toX);
-    const maxX = Math.max(fromX, toX);
     const y = 16 + i * 54;
-    const isLeft = fromX > toX;
     const visible = i <= vwStepIdx ? 'visible' : '';
-    const lineColor = step.type === 'consensus' ? 'var(--green)' : step.type === 'forkchoice' ? 'var(--pink)' : step.type === 'exec' ? 'var(--cyan)' : step.type === 'payment' ? 'var(--yellow)' : 'var(--accent)';
 
-    html += `<div class="vw-msg ${visible}" style="left:${minX}px; right:${sceneW - maxX}px; top:${y}px;">
-      <div class="vw-msg-line ${isLeft ? 'left' : ''}" style="background:${lineColor};"></div>
-      <div class="vw-msg-label ${step.type}" style="top:-16px; left:50%; transform:translateX(-50%);">${step.label}</div>
-    </div>`;
+    // Slot boundary markers
+    if (step.slotLabel && step.slotLabel !== lastSlotLabel) {
+      html += `<div class="vw-slot-marker ${visible}" style="top:${y - 20}px;">${step.slotLabel}</div>`;
+      lastSlotLabel = step.slotLabel;
+    }
+
+    if (step.isTransition) {
+      // Full-width transition bar
+      html += `<div class="vw-msg transition ${visible}" style="left:20px; right:20px; top:${y}px;">
+        <div class="vw-msg-line" style="background:var(--orange);"></div>
+        <div class="vw-msg-label consensus" style="top:-16px; left:50%; transform:translateX(-50%); background:rgba(249,115,22,.15); color:var(--orange); border-color:var(--orange); max-width:none;">${step.label}</div>
+      </div>`;
+    } else {
+      const fromX = getVwActorX(step.from);
+      const toX = getVwActorX(step.to);
+      const minX = Math.min(fromX, toX);
+      const maxX = Math.max(fromX, toX);
+      const isLeft = fromX > toX;
+      const lineColor = step.type === 'consensus' ? 'var(--green)' : step.type === 'forkchoice' ? 'var(--pink)' : step.type === 'exec' ? 'var(--cyan)' : step.type === 'payment' ? 'var(--yellow)' : 'var(--accent)';
+
+      html += `<div class="vw-msg ${visible}" style="left:${minX}px; right:${sceneW - maxX}px; top:${y}px;">
+        <div class="vw-msg-line ${isLeft ? 'left' : ''}" style="background:${lineColor};"></div>
+        <div class="vw-msg-label ${step.type}" style="top:-16px; left:50%; transform:translateX(-50%);">${step.label}</div>
+      </div>`;
+    }
   });
   msgContainer.innerHTML = html;
   msgContainer.style.minHeight = (scenario.steps.length * 54 + 40) + 'px';
@@ -3363,7 +3931,8 @@ function renderVwScene() {
   }
 
   // Step label
-  document.getElementById('vw-step-label').innerHTML = `Step <strong>${vwStepIdx + 1}</strong>/${scenario.steps.length} &mdash; <span class="vw-status-badge ${scenario.status}">${scenario.title}</span>`;
+  const slotCtx = step.slotLabel ? ` &middot; ${step.slotLabel}` : '';
+  document.getElementById('vw-step-label').innerHTML = `Step <strong>${vwStepIdx + 1}</strong>/${scenario.steps.length}${slotCtx} &mdash; <span class="vw-status-badge ${scenario.status}">${scenario.title}</span>`;
 
   // State panels
   const step = scenario.steps[vwStepIdx];
